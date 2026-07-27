@@ -11,16 +11,9 @@
 ![stack](https://img.shields.io/badge/stack-react%20·%20tanstack%20·%20kotlin-f59e0b?style=flat-square&labelColor=0a0a0a)
 ![vibes](https://img.shields.io/badge/vibes-immaculate-a1a1aa?style=flat-square&labelColor=0a0a0a)
 
-```
-┌────────────────────────────┐
-│ ◎ SYSTEM HUD                │
-│ ● SYSTEM_STATUS: NOMINAL    │
-├────────────────────────────┤
-│ CPU 0%   RAM 64%   DISK 36% │
-│ NET ↓0.1MB/s  ↑0.0MB/s      │
-│ BATT 4.31V  32.7°C  71%     │
-└────────────────────────────┘
-```
+<img src="docs/screenshots/android-widget.png" width="320" alt="System HUD home-screen widget, real device data">
+
+<sub>↑ the actual widget, on an actual home screen, showing actual numbers</sub>
 
 </div>
 
@@ -39,31 +32,12 @@ Ships two ways:
 | great for a second monitor / kiosk | reads actual hardware via native Kotlin |
 
 <details>
-<summary><b>🖼️ click for a peek</b></summary>
+<summary><b>🖼️ click for the full in-app view</b></summary>
 <br>
 
-The web/in-app view — 12 cards, sparklines, a scanline overlay because we have taste:
+The web/in-app HUD — 12 cards, sparklines, a scanline overlay because we have taste. Same real numbers as the widget, same process, no drift between the two.
 
-```
-CORE_LINK_V.4.0                                    NODE_ID: PX-990-MK4
-● SYSTEM_STATUS: NOMINAL
-
-┌ CPU_LOAD ┐ ┌ RAM_USED ┐ ┌ DISK_VOL ┐
-│    0 %   │ │   64 %   │ │   36 %   │
-│ ▁▂▁▂▁▂▁  │ │ ▓▓▓▓▓░░░ │ │ ▓▓▓░░░░░ │
-└──────────┘ └──────────┘ └──────────┘
-┌ GPU_UTIL ┐ ┌ NET_DOWN ┐ ┌  NET_UP  ┐
-│    0 %   │ │   0.1    │ │   0.01   │
-└──────────┘ └──────────┘ └──────────┘
-┌REMAINING ┐ ┌ VOLTAGE  ┐ ┌  CAPAC_  ┐
-│  00:00   │ │  4.31 V  │ │ 5041 mAh │
-└──────────┘ └──────────┘ └──────────┘
-┌  HEALTH  ┐ ┌CORE_TEMP ┐ ┌  UPTIME  ┐
-│  100 %   │ │ 34.2 °C  │ │  0d 15h  │
-└──────────┘ └──────────┘ └──────────┘
-```
-
-The Android widget mirrors it 1:1 — same cards, same colors, home-screen sized.
+<img src="docs/screenshots/in-app-hud.png" width="360" alt="System HUD full in-app dashboard, real device data">
 
 </details>
 
