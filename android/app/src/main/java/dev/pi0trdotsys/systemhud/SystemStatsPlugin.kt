@@ -1,0 +1,51 @@
+package dev.pi0trdotsys.systemhud
+
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
+
+/**
+ * Lets the in-app (WebView) HUD screen show the exact same real numbers as the
+ * native widget, instead of the browser-only simulated fallback in
+ * useSystemStats.ts. Absent on web -> the TS side just keeps using the
+ * simulated data there.
+ */
+@CapacitorPlugin(name = "SystemStats")
+class SystemStatsPlugin : Plugin() {
+
+    private val collector by lazy { SystemStatsCollector(context.applicationContext) }
+
+    override fun load() {
+        // Discard the very first sample: network throughput needs two
+        // consecutive reads to compute a delta, so the first call would
+        // otherwise always report 0 KB/s.
+        collector.collect()
+    }
+
+    @PluginMethod
+    fun getStats(call: PluginCall) {
+        val stats = collector.collect()
+        val result = JSObject().apply {
+            put("batteryPercent", stats.batteryPercent)
+            put("batteryVoltageV", stats.batteryVoltageV)
+            put("batteryTempC", stats.batteryTempC)
+            put("batteryCurrentMa", stats.batteryCurrentMa)
+            put("batteryChargeCounterMah", stats.batteryChargeCounterMah)
+            put("isCharging", stats.isCharging)
+            put("ramUsedPercent", stats.ramUsedPercent)
+            put("ramUsedGb", stats.ramUsedGb)
+            put("ramTotalGb", stats.ramTotalGb)
+            put("storageUsedPercent", stats.storageUsedPercent)
+            put("storageUsedGb", stats.storageUsedGb)
+            put("storageTotalGb", stats.storageTotalGb)
+            put("netDownKBs", stats.netDownKBs)
+            put("netUpKBs", stats.netUpKBs)
+            put("cpuCoreCount", stats.cpuCoreCount)
+            put("uptimeSec", stats.uptimeSec)
+        }
+        call.resolve(result)
+    }
+}

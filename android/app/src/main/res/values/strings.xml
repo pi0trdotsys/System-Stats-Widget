@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">System HUD</string>
+    <string name="title_activity_main">System HUD</string>
+    <string name="package_name">dev.pi0trdotsys.systemhud</string>
+    <string name="custom_url_scheme">dev.pi0trdotsys.systemhud</string>
+    <string name="widget_description">Real-time battery, RAM, storage, network, CPU and uptime.</string>
+</resources>

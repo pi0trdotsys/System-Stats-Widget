@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches src/routes/index.tsx exactly, so the widget reads as the same UI. -->
+    <color name="widget_bg">#050505</color>
+    <color name="widget_card_bg">#111112</color>
+    <color name="widget_card_border">#14FFFFFF</color>
+    <color name="widget_border_warn">#66f59e0b</color>
+    <color name="widget_border_crit">#80ef4444</color>
+    <color name="widget_track">#27272a</color>
+
+    <color name="widget_green">#22c55e</color>
+    <color name="widget_blue">#3b82f6</color>
+    <color name="widget_amber">#f59e0b</color>
+    <color name="widget_gray">#a1a1aa</color>
+    <color name="widget_red">#ef4444</color>
+
+    <color name="widget_text_100">#f4f4f5</color>
+    <color name="widget_text_500">#71717a</color>
+    <color name="widget_text_600">#52525b</color>
+    <color name="widget_text_700">#3f3f46</color>
+
+    <!-- legacy, kept for the outer widget frame -->
+    <color name="widget_green_dim">#4a6a4a</color>
+</resources>

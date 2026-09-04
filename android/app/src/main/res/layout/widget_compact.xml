@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See widget_full.xml note: no custom style="@style/..." references here either. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <!-- RAM -->
+            <LinearLayout
+                android:id="@+id/widget_c_card_ram"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_card_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/widget_c_ram"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textColor="@color/widget_text_100"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:text="--" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_500"
+                    android:textSize="7sp"
+                    android:textStyle="bold"
+                    android:text="RAM" />
+            </LinearLayout>
+
+            <!-- STORAGE -->
+            <LinearLayout
+                android:id="@+id/widget_c_card_disk"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/widget_card_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/widget_c_disk"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textColor="@color/widget_text_100"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:text="--" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_500"
+                    android:textSize="7sp"
+                    android:textStyle="bold"
+                    android:text="STORAGE" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="3dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <!-- REMAINING -->
+            <LinearLayout
+                android:id="@+id/widget_c_card_remaining"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_card_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/widget_c_remaining"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textColor="@color/widget_text_100"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:text="--:--" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_500"
+                    android:textSize="7sp"
+                    android:textStyle="bold"
+                    android:text="REMAINING" />
+            </LinearLayout>
+
+            <!-- DOWNLOAD (today) -->
+            <LinearLayout
+                android:id="@+id/widget_c_card_down"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@drawable/widget_card_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/widget_c_net"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textColor="@color/widget_text_100"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:text="--" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_500"
+                    android:textSize="7sp"
+                    android:textStyle="bold"
+                    android:text="DOWNLOAD" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
