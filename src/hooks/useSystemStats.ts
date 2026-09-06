@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { formatBytes } from "@/lib/severity";
 
 export type Stats = {
   cpu: number; // %
   ram: number; // %
   ramGb: number;
+  ramTotalGb: number;
   disk: number; // %
+  diskTotalGb: number;
   gpu: number; // %
-  netDown: number; // MB/s
-  netUp: number; // MB/s
+  netDown: string; // formatted magnitude, today's total (see netDownUnit)
+  netDownUnit: "MB" | "GB";
+  netUp: string;
+  netUpUnit: "MB" | "GB";
+  isCharging: boolean;
+  batteryPercent: number;
   batteryHours: number;
   batteryMinutes: number;
   voltage: number; // V
@@ -20,8 +27,6 @@ export type Stats = {
   cpuHist: number[];
   ramHist: number[];
   gpuHist: number[];
-  netDownHist: number[];
-  netUpHist: number[];
 };
 
 const HIST = 20;
@@ -43,8 +48,8 @@ interface NativeSystemStats {
   storageUsedPercent: number;
   storageUsedGb: number;
   storageTotalGb: number;
-  netDownKBs: number;
-  netUpKBs: number;
+  netDownTodayBytes: number;
+  netUpTodayBytes: number;
   cpuCoreCount: number;
   uptimeSec: number;
 }
@@ -78,10 +83,16 @@ const initialStats: Stats = {
   cpu: 42,
   ram: 68,
   ramGb: 10.8,
+  ramTotalGb: 16,
   disk: 82,
+  diskTotalGb: 256,
   gpu: 15,
-  netDown: 12.4,
-  netUp: 1.2,
+  netDown: "245",
+  netDownUnit: "MB",
+  netUp: "38",
+  netUpUnit: "MB",
+  isCharging: false,
+  batteryPercent: 71,
   batteryHours: 4,
   batteryMinutes: 12,
   voltage: 3.82,
@@ -93,8 +104,6 @@ const initialStats: Stats = {
   cpuHist: [30, 35, 40, 38, 42, 45, 50, 46, 42, 40, 38, 42, 44, 46, 42, 40, 38, 42, 44, 42],
   ramHist: [60, 62, 64, 66, 65, 67, 68, 70, 68, 66, 65, 67, 68, 68, 68, 66, 65, 67, 68, 68],
   gpuHist: [10, 12, 15, 14, 12, 10, 15, 20, 18, 15, 12, 10, 15, 18, 20, 18, 15, 12, 15, 15],
-  netDownHist: [8, 10, 12, 14, 10, 8, 12, 15, 12, 10, 8, 12, 14, 12, 10, 12, 14, 12, 12, 12],
-  netUpHist: [1, 1.2, 1.4, 1, 0.8, 1.2, 1.5, 1.2, 1, 0.8, 1, 1.2, 1.4, 1.2, 1, 1.2, 1, 0.8, 1.2, 1.2],
 };
 
 /**
@@ -106,8 +115,8 @@ const initialStats: Stats = {
  * GOOD/OVERHEAT/DEAD status, not a percentage.
  */
 function mapNativeToStats(n: NativeSystemStats, prev: Stats): Stats {
-  const netDown = +(n.netDownKBs / 1024).toFixed(2);
-  const netUp = +(n.netUpKBs / 1024).toFixed(2);
+  const down = formatBytes(n.netDownTodayBytes);
+  const up = formatBytes(n.netUpTodayBytes);
 
   // Discharge-time estimate derived from real charge counter ÷ real current
   // draw — only computable while discharging and while the OEM reports
@@ -124,10 +133,16 @@ function mapNativeToStats(n: NativeSystemStats, prev: Stats): Stats {
     cpu: 0,
     ram: n.ramUsedPercent,
     ramGb: +n.ramUsedGb.toFixed(1),
+    ramTotalGb: n.ramTotalGb,
     disk: n.storageUsedPercent,
+    diskTotalGb: n.storageTotalGb,
     gpu: 0,
-    netDown,
-    netUp,
+    netDown: down.value,
+    netDownUnit: down.unit,
+    netUp: up.value,
+    netUpUnit: up.unit,
+    isCharging: n.isCharging,
+    batteryPercent: n.batteryPercent,
     batteryHours,
     batteryMinutes,
     voltage: n.batteryVoltageV ?? prev.voltage,
@@ -140,8 +155,6 @@ function mapNativeToStats(n: NativeSystemStats, prev: Stats): Stats {
     cpuHist: pushHist(prev.cpuHist, 0),
     ramHist: pushHist(prev.ramHist, n.ramUsedPercent),
     gpuHist: pushHist(prev.gpuHist, 0),
-    netDownHist: pushHist(prev.netDownHist, netDown),
-    netUpHist: pushHist(prev.netUpHist, netUp),
   };
 }
 
@@ -171,26 +184,38 @@ export function useSystemStats(): Stats {
       };
     }
 
+    // Browser/dev fallback: same simulated random walk as before, plus a
+    // monotonically-growing "today" total standing in for the real device's
+    // daily download/upload counters.
+    let downBytes = 245 * 1024 * 1024;
+    let upBytes = 38 * 1024 * 1024;
+
     const id = setInterval(() => {
       setStats((prev) => {
         const cpu = walk(prev.cpu, 5, 88, 8);
         const ram = walk(prev.ram, 40, 78, 3);
         const gpu = walk(prev.gpu, 2, 70, 6);
-        const netDown = walk(prev.netDown, 0.1, 45, 4);
-        const netUp = walk(prev.netUp, 0.05, 6, 0.6);
         const voltage = walk(prev.voltage, 3.6, 4.05, 0.03);
         const cpuTemp = walk(prev.cpuTemp, 38, 78, 2.5);
         const totalMin = prev.batteryHours * 60 + prev.batteryMinutes - (Math.random() < 0.3 ? 1 : 0);
         const clamped = Math.max(15, totalMin);
         const uptimeSec = START_UPTIME_OFFSET + Math.floor((Date.now() - startRef.current) / 1000);
+
+        downBytes += Math.random() * 4 * 1024 * 1024;
+        upBytes += Math.random() * 0.4 * 1024 * 1024;
+        const down = formatBytes(downBytes);
+        const up = formatBytes(upBytes);
+
         return {
           ...prev,
           cpu,
           ram,
           ramGb: +(ram * 0.16).toFixed(1),
           gpu,
-          netDown: +netDown.toFixed(1),
-          netUp: +netUp.toFixed(2),
+          netDown: down.value,
+          netDownUnit: down.unit,
+          netUp: up.value,
+          netUpUnit: up.unit,
           voltage: +voltage.toFixed(2),
           cpuTemp: Math.round(cpuTemp),
           batteryHours: Math.floor(clamped / 60),
@@ -199,8 +224,6 @@ export function useSystemStats(): Stats {
           cpuHist: pushHist(prev.cpuHist, cpu),
           ramHist: pushHist(prev.ramHist, ram),
           gpuHist: pushHist(prev.gpuHist, gpu),
-          netDownHist: pushHist(prev.netDownHist, netDown),
-          netUpHist: pushHist(prev.netUpHist, netUp),
         };
       });
     }, 1000);

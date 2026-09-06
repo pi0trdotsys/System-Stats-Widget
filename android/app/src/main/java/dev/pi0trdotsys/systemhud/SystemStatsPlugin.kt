@@ -43,6 +43,8 @@ class SystemStatsPlugin : Plugin() {
             put("storageTotalGb", stats.storageTotalGb)
             put("netDownKBs", stats.netDownKBs)
             put("netUpKBs", stats.netUpKBs)
+            put("netDownTodayBytes", stats.netDownTodayBytes)
+            put("netUpTodayBytes", stats.netUpTodayBytes)
             put("cpuCoreCount", stats.cpuCoreCount)
             put("uptimeSec", stats.uptimeSec)
         }
