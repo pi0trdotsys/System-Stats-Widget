@@ -1,10 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSystemStats } from "@/hooks/useSystemStats";
 import { StatCard } from "@/components/hud/StatCard";
+import { SegmentMeter } from "@/components/hud/SegmentMeter";
+import { WindowFrame } from "@/components/hud/WindowFrame";
+import { DeviceIdentity } from "@/components/hud/DeviceIdentity";
+import { StateBadge } from "@/components/hud/StateBadge";
 import { Sparkline } from "@/components/hud/Sparkline";
-import { BarMeter } from "@/components/hud/BarMeter";
 import {
-  severityColor,
+  DOWN_BUDGET_BYTES,
+  UP_BUDGET_BYTES,
+  UPTIME_BUDGET_SEC,
+  VOLT_MAX,
+  VOLT_MIN,
+  fillColor,
+  formatBytes,
   severityForBatteryLevel,
   severityForBytesToday,
   severityForPercent,
@@ -16,16 +25,16 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "System HUD — Hardware Monitor" },
+      { title: "device_info.sh — System HUD" },
       {
         name: "description",
         content:
-          "Taktyczny dashboard hardware: CPU, RAM, dysk, sieć, bateria — 12 kafelków live, gotowe do instalacji na ekranie głównym.",
+          "Hardware HUD w stylu terminala: tożsamość urządzenia (Android, model, SoC) plus live RAM, dysk, bateria, temperatura, sieć i uptime — ten sam widok w aplikacji i w widżecie na ekranie głównym.",
       },
-      { property: "og:title", content: "System HUD — Hardware Monitor" },
+      { property: "og:title", content: "device_info.sh — System HUD" },
       {
         property: "og:description",
-        content: "Taktyczny dashboard hardware z 12 metrykami live.",
+        content: "Terminalowy hardware HUD: tożsamość urządzenia i dziewięć metryk live.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -34,29 +43,32 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const GREEN = "#22c55e";
-const BLUE = "#3b82f6";
-const AMBER = "#f59e0b";
-const GRAY = "#a1a1aa";
-const ZINC_100 = "#f4f4f5";
+const BLUE = "var(--hud-blue)";
+const BLUE_TEXT = "var(--hud-blue-text)";
+const GREEN_TEXT = "var(--hud-green-text)";
+const GRAY = "var(--hud-gray)";
+const GREEN = "var(--hud-green)";
 
-function formatUptime(sec: number) {
-  const days = Math.floor(sec / 86400);
-  const h = Math.floor((sec % 86400) / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return {
-    short: `${days}d ${String(h).padStart(2, "0")}h`,
-    long: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
-  };
+/** Battery temperature is scaled over 0..60 °C — see the widget provider. */
+const TEMP_SCALE_MAX = 60;
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+function RefreshDot() {
+  return (
+    <span className="flex items-center gap-[6px]" aria-hidden>
+      <span className="size-[6px] animate-pulse rounded-full bg-[var(--hud-green)]" />
+      <span className="font-mono text-[10px] text-[var(--hud-text-600)]">live</span>
+    </span>
+  );
 }
 
 function Index() {
-  const s = useSystemStats();
-  const up = formatUptime(s.uptimeSec);
-  const voltSegments = s.voltage >= 3.95 ? 3 : s.voltage >= 3.8 ? 2 : 1;
+  const { stats: s, device, syncedAt } = useSystemStats();
 
-  // Same thresholds as the widget (SystemStatsWidgetProvider.kt) so a tile
+  // Same thresholds as the widget (SystemStatsWidgetProvider.kt), so a tile
   // means the same thing whether you're looking at the app or the widget.
   const ramSeverity = severityForPercent(s.ram, 70, 90);
   const diskSeverity = severityForPercent(s.disk, 80, 95);
@@ -64,225 +76,218 @@ function Index() {
   const voltageSeverity = severityForVoltage(s.voltage);
   const batterySeverity = severityForBatteryLevel(s.batteryPercent, s.isCharging);
   const uptimeSeverity = severityForUptime(s.uptimeSec);
-  const downBytes = s.netDownUnit === "GB" ? +s.netDown * 1024 ** 3 : +s.netDown * 1024 ** 2;
-  const upBytes = s.netUpUnit === "GB" ? +s.netUp * 1024 ** 3 : +s.netUp * 1024 ** 2;
-  const downSeverity = severityForBytesToday(downBytes, 1024 ** 3, 3 * 1024 ** 3);
-  const upSeverity = severityForBytesToday(upBytes, 200 * 1024 ** 2, 1024 ** 3);
+  const downSeverity = severityForBytesToday(s.netDownBytes, 1024 ** 3, DOWN_BUDGET_BYTES);
+  const upSeverity = severityForBytesToday(s.netUpBytes, 200 * 1024 ** 2, UP_BUDGET_BYTES);
 
-  const uptimeHint =
-    uptimeSeverity === "crit" ? "restart advised" : uptimeSeverity === "warn" ? "consider a restart" : "";
+  const down = formatBytes(s.netDownBytes);
+  const up = formatBytes(s.netUpBytes);
+
+  // "00:00" would read as "no time left". The estimate needs a discharge
+  // current to divide by, so it's genuinely unavailable while charging and
+  // whenever the OEM doesn't report CURRENT_NOW — say so rather than print a
+  // zero.
+  const runtime =
+    s.isCharging || (s.batteryHours === 0 && s.batteryMinutes === 0)
+      ? "--:--"
+      : `${pad(s.batteryHours)}:${pad(s.batteryMinutes)}`;
+
+  const days = Math.floor(s.uptimeSec / 86400);
+  const hours = Math.floor((s.uptimeSec % 86400) / 3600);
+  const minutes = Math.floor((s.uptimeSec % 3600) / 60);
+  const seconds = s.uptimeSec % 60;
+  const uptimeSub =
+    uptimeSeverity === "crit"
+      ? "reboot now"
+      : uptimeSeverity === "warn"
+        ? "reboot soon"
+        : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 
   return (
-    <main className="min-h-screen bg-[#050505] text-zinc-400 font-sans selection:bg-[#22c55e]/30 relative">
-      <div className="mx-auto max-w-[480px] p-4 pb-8">
-        {/* Header */}
-        <header className="flex items-center gap-2 mb-6 px-1">
-          <div className="size-1.5 rounded-full bg-[#22c55e] animate-pulse shrink-0" />
-          <h1 className="text-xs font-bold tracking-[0.2em] text-[#22c55e] uppercase font-mono">
-            System HUD
-          </h1>
-        </header>
+    <main className="min-h-screen bg-black font-display text-[var(--hud-text-400)] selection:bg-[var(--hud-green)]/30">
+      <div className="mx-auto max-w-[480px] p-3 pb-8">
+        <WindowFrame title="device_info.sh" action={<RefreshDot />}>
+          <div className="flex flex-col gap-3 p-3">
+            <DeviceIdentity device={device} syncedAt={syncedAt} />
 
-        {/* Grid 3x4 */}
-        <div className="grid grid-cols-3 gap-2">
-          {/* CPU — no public system-wide CPU% API without root; left flat, no severity */}
-          <StatCard label="CPU">
-            <div className="flex flex-col">
-              <span className="text-2xl font-mono font-bold text-zinc-100 leading-none">
-                {Math.round(s.cpu)}
-                <span className="text-xs text-[#22c55e]">%</span>
-              </span>
-              <div className="mt-2">
-                <BarMeter value={s.cpu} color={GREEN} />
+            <div className="h-px bg-[var(--hud-card-border)]" />
+
+            {/* Same nine tiles, same order, as the widget's full layout. */}
+            <div className="grid grid-cols-3 gap-2">
+              <StatCard
+                label="RAM"
+                value={String(Math.round(s.ram))}
+                unit="%"
+                unitColor={BLUE_TEXT}
+                severity={ramSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={s.ram / 100}
+                    color={fillColor(ramSeverity, BLUE)}
+                    label="RAM used"
+                  />
+                }
+                sub={`${s.ramGb.toFixed(1)} / ${Math.round(s.ramTotalGb)}GB`}
+              />
+
+              <StatCard
+                label="Storage"
+                value={String(s.disk)}
+                unit="%"
+                severity={diskSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={s.disk / 100}
+                    color={fillColor(diskSeverity, GRAY)}
+                    label="Storage used"
+                  />
+                }
+                sub={`${Math.round(s.diskUsedGb)} / ${Math.round(s.diskTotalGb)}GB`}
+              />
+
+              <StatCard
+                label="Temp"
+                value={s.cpuTemp === null ? "--" : s.cpuTemp.toFixed(1)}
+                unit="°C"
+                unitColor={GREEN_TEXT}
+                severity={tempSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={(s.cpuTemp ?? 0) / TEMP_SCALE_MAX}
+                    color={fillColor(tempSeverity, GREEN)}
+                    label="Battery temperature"
+                  />
+                }
+                sub="battery"
+              />
+
+              <StatCard
+                label="Battery"
+                value={String(s.batteryPercent)}
+                unit="%"
+                unitColor={GREEN_TEXT}
+                severity={batterySeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={s.batteryPercent / 100}
+                    color={fillColor(batterySeverity, GREEN)}
+                    label="Battery level"
+                  />
+                }
+                sub={s.capacityMah === null ? "charge n/a" : `${Math.round(s.capacityMah)} mAh`}
+              />
+
+              <StatCard
+                label="Runtime"
+                value={runtime}
+                valueScale={0.88}
+                severity={batterySeverity}
+                meter={
+                  <StateBadge tone={s.isCharging ? "good" : batterySeverity}>
+                    {s.isCharging ? "Charging" : "Discharging"}
+                  </StateBadge>
+                }
+                sub={s.isCharging ? "n/a charging" : "remaining"}
+              />
+
+              <StatCard
+                label="Voltage"
+                value={s.voltage === null ? "--" : s.voltage.toFixed(2)}
+                unit="V"
+                severity={voltageSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={((s.voltage ?? VOLT_MIN) - VOLT_MIN) / (VOLT_MAX - VOLT_MIN)}
+                    color={fillColor(voltageSeverity, GREEN)}
+                    label="Cell voltage"
+                  />
+                }
+                sub={s.currentMa === null ? "current n/a" : `${Math.round(s.currentMa)} mA`}
+              />
+
+              <StatCard
+                label="Down"
+                value={down.value}
+                unit={down.unit}
+                unitColor={BLUE_TEXT}
+                severity={downSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={s.netDownBytes / DOWN_BUDGET_BYTES}
+                    color={fillColor(downSeverity, BLUE)}
+                    label="Data received today"
+                  />
+                }
+                sub="today rx"
+              />
+
+              <StatCard
+                label="Up"
+                value={up.value}
+                unit={up.unit}
+                severity={upSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={s.netUpBytes / UP_BUDGET_BYTES}
+                    color={fillColor(upSeverity, GRAY)}
+                    label="Data sent today"
+                  />
+                }
+                sub="today tx"
+              />
+
+              <StatCard
+                label="Uptime"
+                value={`${days}d ${pad(hours)}h`}
+                valueScale={0.76}
+                severity={uptimeSeverity}
+                meter={
+                  <SegmentMeter
+                    fraction={s.uptimeSec / UPTIME_BUDGET_SEC}
+                    color={fillColor(uptimeSeverity, GRAY)}
+                    label="Time since restart"
+                  />
+                }
+                sub={uptimeSub}
+              />
+            </div>
+
+            {/*
+              Trend strip. The app polls once a second and stays mounted, so it
+              has genuine continuous history to plot — the widget doesn't (its
+              process is torn down between ~30s ticks), which is why this is the
+              one panel with no widget counterpart.
+            */}
+            <div className="h-px bg-[var(--hud-card-border)]" />
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="min-w-0 rounded-lg border border-[var(--hud-card-border)] bg-[var(--hud-card)] p-3">
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--hud-text-500)]">
+                    RAM trend
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--hud-text-700)]">24s</span>
+                </div>
+                <Sparkline data={s.ramHist} color={fillColor(ramSeverity, BLUE)} height={26} />
+              </div>
+
+              <div className="min-w-0 rounded-lg border border-[var(--hud-card-border)] bg-[var(--hud-card)] p-3">
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--hud-text-500)]">
+                    Temp trend
+                  </span>
+                  <span className="font-mono text-[10px] text-[var(--hud-text-700)]">24s</span>
+                </div>
+                <Sparkline data={s.tempHist} color={fillColor(tempSeverity, GREEN)} height={26} />
               </div>
             </div>
-            <Sparkline data={s.cpuHist} color={GREEN} height={18} />
-          </StatCard>
+          </div>
+        </WindowFrame>
 
-          {/* RAM */}
-          <StatCard label="RAM">
-            <div className="flex flex-col">
-              <span
-                className="text-2xl font-mono font-bold leading-none"
-                style={{ color: severityColor(ramSeverity, ZINC_100) }}
-              >
-                {Math.round(s.ram)}
-                <span className="text-xs text-[#3b82f6]">%</span>
-              </span>
-              <div className="mt-2">
-                <BarMeter value={s.ram} color={severityColor(ramSeverity, BLUE)} />
-              </div>
-            </div>
-            <span className="text-[10px] font-mono text-zinc-500">
-              {s.ramGb.toFixed(1)} / {Math.round(s.ramTotalGb)}GB
-            </span>
-          </StatCard>
-
-          {/* Storage */}
-          <StatCard label="Storage">
-            <div className="flex flex-col">
-              <span
-                className="text-2xl font-mono font-bold leading-none"
-                style={{ color: severityColor(diskSeverity, ZINC_100) }}
-              >
-                {s.disk}
-                <span className="text-xs text-zinc-500">%</span>
-              </span>
-              <div className="mt-2">
-                <BarMeter value={s.disk} color={severityColor(diskSeverity, GRAY)} glow={diskSeverity !== "ok"} />
-              </div>
-            </div>
-            <span className="text-[10px] font-mono text-zinc-500">{Math.round(s.diskTotalGb)}GB total</span>
-          </StatCard>
-
-          {/* GPU — no public GPU-usage API on Android; left flat, no severity */}
-          <StatCard label="GPU">
-            <div className="flex flex-col">
-              <span className="text-2xl font-mono font-bold text-zinc-100 leading-none">
-                {Math.round(s.gpu)}
-                <span className="text-xs text-[#22c55e]">%</span>
-              </span>
-              <div className="mt-2">
-                <BarMeter value={s.gpu} color={GREEN} />
-              </div>
-            </div>
-            <Sparkline data={s.gpuHist} color={GREEN} height={18} />
-          </StatCard>
-
-          {/* Download — today's total, not live throughput (see useSystemStats.ts) */}
-          <StatCard label="Download">
-            <div>
-              <div
-                className="text-xl font-mono font-bold tracking-tighter"
-                style={{ color: severityColor(downSeverity, ZINC_100) }}
-              >
-                {s.netDown}
-                <span className="text-xs ml-1 text-[#3b82f6]">{s.netDownUnit}</span>
-              </div>
-            </div>
-            <span className="text-[10px] font-mono text-zinc-600">today</span>
-          </StatCard>
-
-          {/* Upload — today's total */}
-          <StatCard label="Upload">
-            <div>
-              <div
-                className="text-xl font-mono font-bold tracking-tighter"
-                style={{ color: severityColor(upSeverity, ZINC_100) }}
-              >
-                {s.netUp}
-                <span className="text-xs ml-1 text-zinc-500">{s.netUpUnit}</span>
-              </div>
-            </div>
-            <span className="text-[10px] font-mono text-zinc-600">today</span>
-          </StatCard>
-
-          {/* Battery Remaining */}
-          <StatCard label="Remaining">
-            <div>
-              <div
-                className="text-xl font-mono font-bold tracking-tighter"
-                style={{ color: severityColor(batterySeverity, ZINC_100) }}
-              >
-                {String(s.batteryHours).padStart(2, "0")}:
-                {String(s.batteryMinutes).padStart(2, "0")}
-              </div>
-              <div className="text-[10px] font-mono text-zinc-500">hours:min</div>
-            </div>
-            <span
-              className="text-[10px] font-mono"
-              style={{ color: s.isCharging ? GREEN : severityColor(batterySeverity, AMBER) }}
-            >
-              {s.isCharging ? "CHARGING" : "DISCHARGING"}
-            </span>
-          </StatCard>
-
-          {/* Voltage */}
-          <StatCard label="Voltage">
-            <div className="flex flex-col">
-              <span
-                className="text-2xl font-mono font-bold leading-none"
-                style={{ color: severityColor(voltageSeverity, ZINC_100) }}
-              >
-                {s.voltage.toFixed(2)}
-                <span className="text-xs text-zinc-500">V</span>
-              </span>
-            </div>
-            <div className="w-full flex gap-1">
-              {[0, 1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-1 flex-1 transition-colors"
-                  style={{
-                    background: i < voltSegments ? "#f59e0b66" : "#27272a",
-                  }}
-                />
-              ))}
-            </div>
-          </StatCard>
-
-          {/* Charge */}
-          <StatCard label="Charge">
-            <div className="flex flex-col">
-              <span className="text-xl font-mono font-bold text-zinc-100 leading-none">
-                {s.capacityMah}
-              </span>
-              <span className="text-[10px] font-mono text-zinc-500 mt-1">mAh</span>
-            </div>
-          </StatCard>
-
-          {/* Health — Android exposes only a coarse GOOD/OVERHEAT/DEAD status,
-              not a %, so this stays a flat nominal value rather than measured. */}
-          <StatCard label="Health">
-            <div className="flex flex-col">
-              <span className="text-2xl font-mono font-bold text-zinc-100 leading-none">
-                {s.health}
-                <span className="text-xs text-[#22c55e]">%</span>
-              </span>
-            </div>
-            <div className="px-1 py-0.5 border border-[#22c55e]/30 rounded-sm text-center">
-              <span className="text-[8px] text-[#22c55e] font-bold uppercase tracking-tighter">
-                Optimal
-              </span>
-            </div>
-          </StatCard>
-
-          {/* Temp — battery temperature is the closest real hardware temperature
-              Android exposes to apps */}
-          <StatCard label="Temp">
-            <div className="flex flex-col">
-              <span
-                className="text-2xl font-mono font-bold leading-none"
-                style={{ color: severityColor(tempSeverity, ZINC_100) }}
-              >
-                {s.cpuTemp}
-                <span className="text-xs">°C</span>
-              </span>
-            </div>
-            <BarMeter value={s.cpuTemp} color={severityColor(tempSeverity, GREEN)} />
-          </StatCard>
-
-          {/* Uptime — flagged once the device has gone a while without a real
-              restart, matching the widget's nudge */}
-          <StatCard label="Uptime">
-            <div className="flex flex-col">
-              <div
-                className="text-sm font-mono font-bold"
-                style={{ color: severityColor(uptimeSeverity, ZINC_100) }}
-              >
-                {up.short}
-              </div>
-              <div className="text-[10px] font-mono text-zinc-500">{up.long}</div>
-            </div>
-            <span className="text-[9px] font-mono" style={{ color: severityColor(uptimeSeverity, "transparent") }}>
-              {uptimeHint}
-            </span>
-          </StatCard>
-        </div>
+        <p className="mt-3 px-1 font-mono text-[10px] leading-relaxed text-[var(--hud-text-700)]">
+          Every value is a real Android reading. CPU load, GPU load and battery wear are absent
+          because the platform doesn&apos;t expose them to an unrooted app.
+        </p>
       </div>
-
-      {/* Scanline overlay */}
-      <div className="fixed inset-0 scanline-overlay" aria-hidden />
     </main>
   );
 }

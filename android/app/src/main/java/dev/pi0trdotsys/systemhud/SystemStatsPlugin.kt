@@ -5,6 +5,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import dev.pi0trdotsys.systemhud.stats.DeviceInfo
 import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
 
 /**
@@ -47,6 +48,28 @@ class SystemStatsPlugin : Plugin() {
             put("netUpTodayBytes", stats.netUpTodayBytes)
             put("cpuCoreCount", stats.cpuCoreCount)
             put("uptimeSec", stats.uptimeSec)
+        }
+        call.resolve(result)
+    }
+
+    /**
+     * Static device identity. Separate from [getStats] because none of it can
+     * change while the process lives, so the HUD fetches it once on mount
+     * rather than every second alongside the live readings.
+     */
+    @PluginMethod
+    fun getDeviceInfo(call: PluginCall) {
+        val info = DeviceInfo.current()
+        val result = JSObject().apply {
+            put("osVersion", info.osVersion)
+            put("osCodename", info.osCodename)
+            put("osLabel", info.osLabel)
+            put("apiLevel", info.apiLevel)
+            put("deviceName", info.deviceName)
+            put("deviceModel", info.deviceModel)
+            put("socLabel", info.socLabel)
+            put("cpuCores", info.cpuCores)
+            put("cpuMaxMhz", info.cpuMaxMhz)
         }
         call.resolve(result)
     }

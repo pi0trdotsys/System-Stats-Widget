@@ -1,0 +1,1137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED-STYLE LAYOUT — read this before hand-editing.
+
+     MEDIUM variant, roughly 4x3 to 4x4 cells. Drops the shell prompt line
+     and the two least-urgent metrics rather than squeezing nine tiles into
+     a shorter window.
+
+     Two constraints shape this file:
+
+     1. No style="@style/..." references. A custom app-defined style silently
+        breaks RemoteViews inflation on this device's launcher (HyperOS);
+        framework styles, @font/... resources and plain inline attributes are
+        all fine. Every text attribute is therefore inlined.
+     2. No <include>. RemoteViews addresses views by id, and an included layout
+        would repeat the ids inside it, so each card is written out in full.
+        The four widget_*.xml layouts are near-identical as a result — change
+        one, change the others.
+
+     Meters are 10 equal FrameLayout cells rather than a ProgressBar.
+     RemoteViews can't retint a progressDrawable, so a ProgressBar needs one
+     stacked copy per severity colour plus visibility juggling, while a cell's
+     colour is a plain setBackgroundColor away. It also reads better at this
+     size: a terminal level meter rather than a smooth bar.
+
+     Plain <View> is not on the RemoteViews allow-list, so spacers, meter cells
+     and the window dots are all zero-content FrameLayouts.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_window">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Title bar. The three dots are macOS window furniture, deliberately
+             decorative: a home-screen widget has nothing to close or minimise.
+             The one live affordance is the refresh button; tapping anywhere else
+             opens the app. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:background="@drawable/widget_titlebar">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:text="device_info.sh"
+                android:textColor="@color/widget_text_400"
+                android:textStyle="bold"
+                android:textSize="10sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="9dp"
+                android:paddingRight="9dp">
+
+                <FrameLayout
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginEnd="4.5dp"
+                    android:background="@drawable/widget_dot_close" />
+
+                <FrameLayout
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginEnd="4.5dp"
+                    android:background="@drawable/widget_dot_min" />
+
+                <FrameLayout
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/widget_dot_max" />
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageButton
+                    android:id="@+id/widget_refresh_btn"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/widget_refresh_label"
+                    android:padding="1dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_widget_refresh" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="24dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-condensed"
+                    android:letterSpacing="0.05"
+                    android:singleLine="true"
+                    android:text="os"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_700"
+                    android:textStyle="bold"
+                    android:textSize="8sp" />
+
+                <TextView
+                    android:id="@+id/widget_os_value"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:singleLine="true"
+                    android:text="Android 16 Baklava · API 36"
+                    android:textColor="@color/widget_text_300"
+                    android:textSize="9sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="24dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-condensed"
+                    android:letterSpacing="0.05"
+                    android:singleLine="true"
+                    android:text="dev"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_700"
+                    android:textStyle="bold"
+                    android:textSize="8sp" />
+
+                <TextView
+                    android:id="@+id/widget_device_value"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:singleLine="true"
+                    android:text="POCO F8 Ultra"
+                    android:textColor="@color/widget_text_300"
+                    android:textSize="9sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:baselineAligned="true"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="24dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-condensed"
+                    android:letterSpacing="0.05"
+                    android:singleLine="true"
+                    android:text="soc"
+                    android:textAllCaps="true"
+                    android:textColor="@color/widget_text_700"
+                    android:textStyle="bold"
+                    android:textSize="8sp" />
+
+                <TextView
+                    android:id="@+id/widget_soc_value"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:singleLine="true"
+                    android:text="Snapdragon 8 Elite Gen 5"
+                    android:textColor="@color/widget_text_300"
+                    android:textSize="9sp" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="4dp"
+                android:background="@color/widget_card_border" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/card_ram"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/widget_card_bg"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.07"
+                        android:singleLine="true"
+                        android:text="RAM"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_500"
+                        android:textStyle="bold"
+                        android:textSize="8.5sp" />
+
+                    <!-- The two weighted spacers either side of the value split whatever height
+                         the row ends up with, so the number sits centred between the label and
+                         the meter at 4x5 and the gaps collapse to nothing at 2x1. -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/ram_num"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="68"
+                            android:textColor="@color/widget_text_100"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/ram_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="1dp"
+                            android:layout_marginBottom="1dp"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="%"
+                            android:textColor="@color/widget_blue_text"
+                            android:textSize="8.5sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg0"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg1"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg2"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg3"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg4"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg5"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg6"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg7"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg8"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/ram_seg9"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:background="@color/widget_track" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/ram_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:singleLine="true"
+                        android:text="10.8 / 16GB"
+                        android:textColor="@color/widget_text_600"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/card_disk"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/widget_card_bg"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.07"
+                        android:singleLine="true"
+                        android:text="Storage"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_500"
+                        android:textStyle="bold"
+                        android:textSize="8.5sp" />
+
+                    <!-- The two weighted spacers either side of the value split whatever height
+                         the row ends up with, so the number sits centred between the label and
+                         the meter at 4x5 and the gaps collapse to nothing at 2x1. -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/disk_num"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="74"
+                            android:textColor="@color/widget_text_100"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/disk_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="1dp"
+                            android:layout_marginBottom="1dp"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="%"
+                            android:textColor="@color/widget_text_500"
+                            android:textSize="8.5sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg0"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg1"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg2"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg3"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg4"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg5"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg6"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg7"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg8"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/disk_seg9"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:background="@color/widget_track" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/disk_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:singleLine="true"
+                        android:text="190 / 256GB"
+                        android:textColor="@color/widget_text_600"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/card_temp"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/widget_card_bg"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.07"
+                        android:singleLine="true"
+                        android:text="Temp"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_500"
+                        android:textStyle="bold"
+                        android:textSize="8.5sp" />
+
+                    <!-- The two weighted spacers either side of the value split whatever height
+                         the row ends up with, so the number sits centred between the label and
+                         the meter at 4x5 and the gaps collapse to nothing at 2x1. -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/temp_num"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="31.4"
+                            android:textColor="@color/widget_text_100"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/temp_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="1dp"
+                            android:layout_marginBottom="1dp"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="°C"
+                            android:textColor="@color/widget_text_500"
+                            android:textSize="8.5sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg0"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg1"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg2"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg3"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg4"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg5"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg6"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg7"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg8"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/temp_seg9"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:background="@color/widget_track" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/temp_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:singleLine="true"
+                        android:text="battery"
+                        android:textColor="@color/widget_text_600"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="3dp"
+                android:layout_weight="1"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/card_batt"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/widget_card_bg"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.07"
+                        android:singleLine="true"
+                        android:text="Battery"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_500"
+                        android:textStyle="bold"
+                        android:textSize="8.5sp" />
+
+                    <!-- The two weighted spacers either side of the value split whatever height
+                         the row ends up with, so the number sits centred between the label and
+                         the meter at 4x5 and the gaps collapse to nothing at 2x1. -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/batt_num"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="71"
+                            android:textColor="@color/widget_text_100"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/batt_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="1dp"
+                            android:layout_marginBottom="1dp"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="%"
+                            android:textColor="@color/widget_text_500"
+                            android:textSize="8.5sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg0"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg1"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg2"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg3"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg4"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg5"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg6"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg7"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg8"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/batt_seg9"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:background="@color/widget_track" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/batt_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:singleLine="true"
+                        android:text="4850 mAh"
+                        android:textColor="@color/widget_text_600"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/card_run"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/widget_card_bg"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.07"
+                        android:singleLine="true"
+                        android:text="Runtime"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_500"
+                        android:textStyle="bold"
+                        android:textSize="8.5sp" />
+
+                    <!-- The two weighted spacers either side of the value split whatever height
+                         the row ends up with, so the number sits centred between the label and
+                         the meter at 4x5 and the gaps collapse to nothing at 2x1. -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/run_num"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="04:12"
+                            android:textColor="@color/widget_text_100"
+                            android:textStyle="bold"
+                            android:textSize="18.5sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/run_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/widget_badge_dim"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.04"
+                        android:paddingLeft="4dp"
+                        android:paddingTop="1dp"
+                        android:paddingRight="4dp"
+                        android:paddingBottom="1dp"
+                        android:singleLine="true"
+                        android:text="DISCHARGING"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_400"
+                        android:textStyle="bold"
+                        android:textSize="7sp" />
+
+                    <TextView
+                        android:id="@+id/run_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:singleLine="true"
+                        android:text="remaining"
+                        android:textColor="@color/widget_text_600"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/card_down"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/widget_card_bg"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-condensed"
+                        android:letterSpacing="0.07"
+                        android:singleLine="true"
+                        android:text="Down"
+                        android:textAllCaps="true"
+                        android:textColor="@color/widget_text_500"
+                        android:textStyle="bold"
+                        android:textSize="8.5sp" />
+
+                    <!-- The two weighted spacers either side of the value split whatever height
+                         the row ends up with, so the number sits centred between the label and
+                         the meter at 4x5 and the gaps collapse to nothing at 2x1. -->
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="bottom"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/down_num"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="1.24"
+                            android:textColor="@color/widget_text_100"
+                            android:textStyle="bold"
+                            android:textSize="21sp" />
+
+                        <TextView
+                            android:id="@+id/down_unit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="1dp"
+                            android:layout_marginBottom="1dp"
+                            android:fontFamily="monospace"
+                            android:includeFontPadding="false"
+                            android:text="GB"
+                            android:textColor="@color/widget_blue_text"
+                            android:textSize="8.5sp" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:id="@+id/down_seg0"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg1"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg2"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg3"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg4"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg5"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg6"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg7"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg8"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="1dp"
+                            android:background="@color/widget_track" />
+
+                        <FrameLayout
+                            android:id="@+id/down_seg9"
+                            android:layout_width="0dp"
+                            android:layout_height="3dp"
+                            android:layout_weight="1"
+                            android:background="@color/widget_track" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/down_sub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:singleLine="true"
+                        android:text="today rx"
+                        android:textColor="@color/widget_text_600"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

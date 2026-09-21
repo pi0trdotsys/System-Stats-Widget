@@ -2,9 +2,110 @@
 @source "../src";
 @import "tw-animate-css";
 
+/*
+ * Self-hosted rather than loaded from Google Fonts: the same bundle ships inside
+ * the Capacitor WebView, which is frequently offline, and a remote stylesheet
+ * there would silently drop the HUD back to the system monospace while the
+ * home-screen widget (which bundles the same faces as .ttf under
+ * android/app/src/main/res/font/) kept its own. Same type in both surfaces is
+ * the whole point.
+ *
+ * JetBrains Mono carries the numbers — tabular, so a value ticking 9 -> 10 never
+ * nudges what's beside it. Chakra Petch carries labels and headings, where a
+ * squarer display face reads as "instrumentation" and fits an all-caps label into
+ * a narrow tile without letter-spacing tricks.
+ */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-bold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono-extrabold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/chakra-petch-semibold.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/chakra-petch-bold.woff2') format('woff2');
+}
+
 @theme {
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Chakra Petch', 'JetBrains Mono', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * HUD palette. These are the source of truth for both surfaces: the widget's
+ * android/app/src/main/res/values/widget_colors.xml mirrors them by hand
+ * (RemoteViews can't read CSS), so changing a value here means changing it
+ * there. Hex rather than oklch on purpose — the Android side needs literal
+ * #RRGGBB, and having the two files disagree on notation invites drift.
+ *
+ * The *-text variants exist because the accent hues are too dark to read as
+ * small text on the near-black window: #3b82f6 on #0b0b0d is about 4:1, while
+ * #60a5fa is about 7:1. Fills keep the saturated hue, text takes the lighter one.
+ */
+:root {
+  --hud-window: #0b0b0d;
+  --hud-window-border: #26262c;
+  --hud-titlebar: #17171b;
+  --hud-titlebar-line: #2a2a30;
+
+  --hud-dot-close: #ff5f57;
+  --hud-dot-min: #febc2e;
+  --hud-dot-max: #28c840;
+
+  --hud-card: #131317;
+  --hud-card-border: #212127;
+  --hud-track: #26262b;
+
+  --hud-green: #22c55e;
+  --hud-blue: #3b82f6;
+  --hud-amber: #f59e0b;
+  --hud-red: #ef4444;
+  --hud-gray: #a1a1aa;
+
+  --hud-green-text: #4ade80;
+  --hud-blue-text: #60a5fa;
+  --hud-amber-text: #fbbf24;
+  --hud-red-text: #f87171;
+
+  --hud-text-100: #f4f4f5;
+  --hud-text-300: #d4d4d8;
+  --hud-text-400: #a1a1aa;
+  --hud-text-500: #8a8a94;
+  --hud-text-600: #71717a;
+  --hud-text-700: #52525b;
 }
 
 @utility scanline-overlay {

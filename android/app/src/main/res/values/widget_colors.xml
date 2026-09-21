@@ -1,24 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Kept in sync with the HUD tokens in src/styles.css so the in-app HUD and the
+     home-screen widget are literally the same palette.
+
+     Text vs. fill variants: the accent hues (blue/amber/red) are used at full
+     saturation for bars and strips, but a lighter variant is used when the same
+     accent has to be READ as small text on the near-black window — #3b82f6 text
+     on #0b0b0d only reaches ~4:1, #60a5fa reaches ~7:1. -->
 <resources>
-    <!-- Matches src/routes/index.tsx exactly, so the widget reads as the same UI. -->
-    <color name="widget_bg">#050505</color>
-    <color name="widget_card_bg">#111112</color>
-    <color name="widget_card_border">#14FFFFFF</color>
-    <color name="widget_border_warn">#66f59e0b</color>
-    <color name="widget_border_crit">#80ef4444</color>
-    <color name="widget_track">#27272a</color>
+    <!-- window chrome -->
+    <color name="widget_window_bg">#0B0B0D</color>
+    <color name="widget_window_border">#26262C</color>
+    <color name="widget_titlebar">#17171B</color>
+    <color name="widget_titlebar_line">#2A2A30</color>
 
-    <color name="widget_green">#22c55e</color>
-    <color name="widget_blue">#3b82f6</color>
-    <color name="widget_amber">#f59e0b</color>
-    <color name="widget_gray">#a1a1aa</color>
-    <color name="widget_red">#ef4444</color>
+    <!-- macOS traffic lights -->
+    <color name="widget_dot_close">#FF5F57</color>
+    <color name="widget_dot_min">#FEBC2E</color>
+    <color name="widget_dot_max">#28C840</color>
 
-    <color name="widget_text_100">#f4f4f5</color>
-    <color name="widget_text_500">#71717a</color>
-    <color name="widget_text_600">#52525b</color>
-    <color name="widget_text_700">#3f3f46</color>
+    <!-- cards -->
+    <color name="widget_card_bg">#131317</color>
+    <color name="widget_card_border">#212127</color>
+    <color name="widget_border_warn">#66F59E0B</color>
+    <color name="widget_border_crit">#80EF4444</color>
+    <color name="widget_track">#26262B</color>
 
-    <!-- legacy, kept for the outer widget frame -->
-    <color name="widget_green_dim">#4a6a4a</color>
+    <!-- accents: fills -->
+    <color name="widget_green">#22C55E</color>
+    <color name="widget_blue">#3B82F6</color>
+    <color name="widget_amber">#F59E0B</color>
+    <color name="widget_red">#EF4444</color>
+    <color name="widget_gray">#A1A1AA</color>
+
+    <!-- accents: small-text variants (see note above) -->
+    <color name="widget_green_text">#4ADE80</color>
+    <color name="widget_blue_text">#60A5FA</color>
+    <color name="widget_amber_text">#FBBF24</color>
+    <color name="widget_red_text">#F87171</color>
+
+    <!-- text ramp -->
+    <color name="widget_text_100">#F4F4F5</color>
+    <color name="widget_text_300">#D4D4D8</color>
+    <color name="widget_text_400">#A1A1AA</color>
+    <color name="widget_text_500">#8A8A94</color>
+    <color name="widget_text_600">#71717A</color>
+    <color name="widget_text_700">#52525B</color>
 </resources>

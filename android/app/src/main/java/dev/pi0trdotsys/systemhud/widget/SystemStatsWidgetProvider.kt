@@ -6,34 +6,51 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.util.Log
-import android.view.View
+import android.util.SizeF
 import android.widget.RemoteViews
 import dev.pi0trdotsys.systemhud.MainActivity
 import dev.pi0trdotsys.systemhud.R
+import dev.pi0trdotsys.systemhud.stats.DeviceInfo
 import dev.pi0trdotsys.systemhud.stats.SystemStats
 import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Native home-screen widget (AppWidgetProvider + RemoteViews), styled to match
- * the in-app HUD's card grid (same 12 tiles, same colors) rather than a
- * widget-specific look. Swaps between a compact 2x2 subset and the full
- * 12-card grid based on the widget's current placed size — classic
- * RemoteViews has no Glance-style responsive breakpoints, so a manual swap in
- * onAppWidgetOptionsChanged is the standard approach.
+ * Native home-screen widget (AppWidgetProvider + RemoteViews), drawn as a small
+ * macOS-style terminal window: title bar with traffic lights and a
+ * `device_info.sh` title, the script's "output" (what this phone is), then a
+ * grid of live metric tiles.
  *
- * Each card's border + key numbers recolor by severity (ok/warn/crit) based on
- * simple, real thresholds (RAM/storage usage, battery level, uptime, core
- * temperature, daily data use) — see [Severity] and the `severityFor*` helpers.
+ * ## What it shows, and what it deliberately doesn't
  *
- * Refresh is entirely self-driven (updatePeriodMillis=0 in the widget info xml):
+ * Every number is a real reading — see SystemStats.kt and DeviceInfo.kt. The
+ * earlier CPU%, GPU% and battery-health% tiles are gone rather than fixed:
+ * Android has no public system-wide CPU-load or GPU-usage API, and
+ * BatteryManager reports only a coarse GOOD/OVERHEAT/DEAD status instead of a
+ * wear percentage, so on an unrooted phone those three could only ever display
+ * a hardcoded 0/0/100. The space they occupied now carries device identity,
+ * which the platform does report truthfully.
+ *
+ * ## Sizing
+ *
+ * Four layouts cover the resize range — [Variant]. On Android 12+ all the
+ * applicable ones are handed to the launcher at once via the sized-RemoteViews
+ * constructor, so resizing switches layout instantly and without waking this
+ * provider; on older versions (and on launchers that don't report their sizes)
+ * a single layout is picked from the options bundle instead.
+ *
+ * ## Refresh
+ *
+ * Self-driven, since updatePeriodMillis=0 in the widget-info xml:
  * SystemStatsWorker gives a WorkManager-floor 15-minute baseline that survives
- * process death, and TickAlarm gives a much faster ~30s cadence since every
- * stat here is a cheap local syscall (no network, unlike a weather widget).
+ * process death, and TickAlarm gives a ~30s cadence, which is affordable
+ * because every stat here is a cheap local syscall.
  */
 class SystemStatsWidgetProvider : AppWidgetProvider() {
 
@@ -77,24 +94,71 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
         TickAlarm.stop(context)
     }
 
-    /** Simple three-tier state used to recolor a card's border and its key number. */
-    private enum class Severity { OK, WARN, CRIT }
+    /**
+     * The four layouts, smallest first. Which metrics each one carries is a
+     * content decision baked into the layout xml; this enum only maps a
+     * measured size onto one of them.
+     */
+    private enum class Variant(val layout: Int) {
+        /** 1 cell tall (2x1..4x1). No chrome, three numbers, no refresh button. */
+        NANO(R.layout.widget_nano),
+
+        /** ~2x2..3x2. Window chrome, one device line, four headline tiles. */
+        COMPACT(R.layout.widget_compact),
+
+        /** ~4x3..4x4. Three identity lines, six tiles. */
+        MEDIUM(R.layout.widget_medium),
+
+        /** ~4x5 and up. Prompt line, three identity lines, all nine tiles. */
+        FULL(R.layout.widget_full),
+        ;
+
+        val hasChrome: Boolean get() = this != NANO
+        val hasIdentity: Boolean get() = this != NANO
+        val hasPromptLine: Boolean get() = this == FULL
+    }
 
     companion object {
         const val ACTION_REFRESH = "dev.pi0trdotsys.systemhud.ACTION_REFRESH"
         const val ACTION_TICK = "dev.pi0trdotsys.systemhud.ACTION_TICK"
-        private const val COMPACT_WIDTH_THRESHOLD_DP = 220
-        private const val COMPACT_HEIGHT_THRESHOLD_DP = 250
 
         private const val GB = 1024.0 * 1024.0 * 1024.0
         private const val MB = 1024.0 * 1024.0
 
-        private val COLOR_OK = Color.parseColor("#f4f4f5")
-        private val COLOR_WARN = Color.parseColor("#f59e0b")
-        private val COLOR_CRIT = Color.parseColor("#ef4444")
-        private val COLOR_GREEN = Color.parseColor("#22c55e")
+        /**
+         * Daily-traffic meters need a ceiling to fill against; these are the same
+         * numbers the crit thresholds use, so a full meter and a red tile mean
+         * the same thing.
+         */
+        private const val DOWN_BUDGET_BYTES = 3.0 * GB
+        private const val UP_BUDGET_BYTES = 1.0 * GB
+
+        /** Li-ion operating window, used to scale the voltage meter. */
+        private const val VOLT_MIN = 3.2
+        private const val VOLT_MAX = 4.45
+
+        /** The uptime meter fills over the same week that triggers "reboot now". */
+        private const val UPTIME_BUDGET_SEC = 7.0 * 86400
 
         private val bgExecutor = Executors.newSingleThreadExecutor()
+
+        /**
+         * Safe as a shared instance because every format call happens on
+         * [bgExecutor], which is single-threaded — SimpleDateFormat is not
+         * thread-safe and this is the only thing that touches it.
+         */
+        private val clock = SimpleDateFormat("HH:mm:ss", Locale.US)
+
+        @Volatile
+        private var cachedPalette: Palette? = null
+
+        /**
+         * Resolved once per process. The colors are plain, theme-independent
+         * resources, so there's nothing to invalidate.
+         */
+        private fun palette(context: Context): Palette = cachedPalette ?: synchronized(this) {
+            cachedPalette ?: Palette(context.applicationContext).also { cachedPalette = it }
+        }
 
         fun componentName(context: Context) = ComponentName(context, SystemStatsWidgetProvider::class.java)
 
@@ -113,39 +177,69 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        // ---- size -> layout --------------------------------------------------
+
+        /**
+         * Thresholds are the minimum height each layout actually needs once its
+         * title bar, identity rows and tile rows are stacked, plus a little
+         * slack. Width matters much less: tiles are weighted, so they stretch,
+         * but three columns stop being readable much below 250dp.
+         */
+        /**
+         * The launcher's reported display sizes, or null when it doesn't publish
+         * them (which some OEM launchers don't, even on new platform versions).
+         *
+         * The type-safe `getParcelableArrayList(key, clazz)` overload only exists
+         * from API 33, so 31 and 32 go through the deprecated one.
+         */
+        @Suppress("DEPRECATION")
+        private fun reportedSizes(options: android.os.Bundle): List<SizeF>? = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+            } else {
+                options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            }
+        }.getOrNull()?.filter { it.width > 0 && it.height > 0 }
+
+        private fun variantFor(widthDp: Int, heightDp: Int): Variant = when {
+            heightDp < 130 -> Variant.NANO
+            widthDp < 250 || heightDp < 200 -> Variant.COMPACT
+            heightDp < 305 -> Variant.MEDIUM
+            else -> Variant.FULL
+        }
+
         private fun buildRemoteViews(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int,
         ): RemoteViews {
-            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
-            val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 280)
-            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 340)
-            val compact = widthDp < COMPACT_WIDTH_THRESHOLD_DP || heightDp < COMPACT_HEIGHT_THRESHOLD_DP
-
             val stats = HolderCollector.instance(context).collect()
+            val device = DeviceInfo.current()
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
 
-            val rv = if (compact) buildCompact(context, stats) else buildFull(context, stats)
-
-            val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            val openAppIntent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            val openAppPending = PendingIntent.getActivity(context, appWidgetId * 10, openAppIntent, pendingFlags)
-            rv.setOnClickPendingIntent(R.id.widget_root, openAppPending)
-
-            if (!compact) {
-                val refreshIntent = Intent(context, SystemStatsWidgetProvider::class.java).apply {
-                    action = ACTION_REFRESH
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                    data = Uri.parse("refresh://widget/$appWidgetId")
+            // Android 12+: hand the launcher one layout per size it reports, and
+            // it swaps between them itself as the widget is resized.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val sizes = reportedSizes(options)
+                if (!sizes.isNullOrEmpty()) {
+                    // The launcher reports one size per orientation it will display
+                    // the widget at, and expects a layout keyed to each. Two sizes
+                    // often resolve to the same variant; each still needs its own
+                    // RemoteViews instance, since the map's values aren't shared.
+                    return RemoteViews(
+                        sizes.associateWith { size ->
+                            val variant = variantFor(size.width.toInt(), size.height.toInt())
+                            bind(context, variant, stats, device, appWidgetId)
+                        },
+                    )
                 }
-                val refreshPending =
-                    PendingIntent.getBroadcast(context, appWidgetId * 10 + 1, refreshIntent, pendingFlags)
-                rv.setOnClickPendingIntent(R.id.widget_refresh_btn, refreshPending)
             }
 
-            return rv
+            // Pre-12, or a launcher that doesn't report sizes: a single layout,
+            // chosen from the min-size the options bundle does carry.
+            val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
+            val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 300)
+            return bind(context, variantFor(widthDp, heightDp), stats, device, appWidgetId)
         }
 
         // ---- severity thresholds (real data only — see SystemStats.kt) ----
@@ -195,32 +289,95 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        // ---- painting helpers ------------------------------------------------
+
         private fun cardBgRes(severity: Severity): Int = when (severity) {
             Severity.OK -> R.drawable.widget_card_bg
             Severity.WARN -> R.drawable.widget_card_bg_warn
             Severity.CRIT -> R.drawable.widget_card_bg_crit
         }
 
-        private fun numberColor(severity: Severity): Int = when (severity) {
-            Severity.OK -> COLOR_OK
-            Severity.WARN -> COLOR_WARN
-            Severity.CRIT -> COLOR_CRIT
+        private fun badgeBgRes(severity: Severity): Int = when (severity) {
+            Severity.OK -> R.drawable.widget_badge_ok
+            Severity.WARN -> R.drawable.widget_badge_warn
+            Severity.CRIT -> R.drawable.widget_badge_crit
         }
 
-        /** Applies a card's border tint and, optionally, its big number's text color. */
-        private fun RemoteViews.applyCardSeverity(cardId: Int, numberId: Int?, severity: Severity) {
+        /**
+         * Meter cell ids, by tile prefix. Written out rather than looked up by
+         * resource name: RemoteViews needs the ids at build time, and a typo here
+         * should be a compile error, not a silently dead meter.
+         */
+        private val METER_SEGMENTS: Map<String, IntArray> = mapOf(
+            "ram" to intArrayOf(
+                R.id.ram_seg0, R.id.ram_seg1, R.id.ram_seg2, R.id.ram_seg3, R.id.ram_seg4,
+                R.id.ram_seg5, R.id.ram_seg6, R.id.ram_seg7, R.id.ram_seg8, R.id.ram_seg9,
+            ),
+            "disk" to intArrayOf(
+                R.id.disk_seg0, R.id.disk_seg1, R.id.disk_seg2, R.id.disk_seg3, R.id.disk_seg4,
+                R.id.disk_seg5, R.id.disk_seg6, R.id.disk_seg7, R.id.disk_seg8, R.id.disk_seg9,
+            ),
+            "temp" to intArrayOf(
+                R.id.temp_seg0, R.id.temp_seg1, R.id.temp_seg2, R.id.temp_seg3, R.id.temp_seg4,
+                R.id.temp_seg5, R.id.temp_seg6, R.id.temp_seg7, R.id.temp_seg8, R.id.temp_seg9,
+            ),
+            "batt" to intArrayOf(
+                R.id.batt_seg0, R.id.batt_seg1, R.id.batt_seg2, R.id.batt_seg3, R.id.batt_seg4,
+                R.id.batt_seg5, R.id.batt_seg6, R.id.batt_seg7, R.id.batt_seg8, R.id.batt_seg9,
+            ),
+            "volt" to intArrayOf(
+                R.id.volt_seg0, R.id.volt_seg1, R.id.volt_seg2, R.id.volt_seg3, R.id.volt_seg4,
+                R.id.volt_seg5, R.id.volt_seg6, R.id.volt_seg7, R.id.volt_seg8, R.id.volt_seg9,
+            ),
+            "down" to intArrayOf(
+                R.id.down_seg0, R.id.down_seg1, R.id.down_seg2, R.id.down_seg3, R.id.down_seg4,
+                R.id.down_seg5, R.id.down_seg6, R.id.down_seg7, R.id.down_seg8, R.id.down_seg9,
+            ),
+            "up" to intArrayOf(
+                R.id.up_seg0, R.id.up_seg1, R.id.up_seg2, R.id.up_seg3, R.id.up_seg4,
+                R.id.up_seg5, R.id.up_seg6, R.id.up_seg7, R.id.up_seg8, R.id.up_seg9,
+            ),
+            "upt" to intArrayOf(
+                R.id.upt_seg0, R.id.upt_seg1, R.id.upt_seg2, R.id.upt_seg3, R.id.upt_seg4,
+                R.id.upt_seg5, R.id.upt_seg6, R.id.upt_seg7, R.id.upt_seg8, R.id.upt_seg9,
+            ),
+        )
+
+        /**
+         * Lights the first `fraction` of a meter's cells.
+         *
+         * A partly-filled cell is rounded up, so any non-zero reading lights at
+         * least one cell — a meter that reads completely empty at 3% would look
+         * like a broken sensor rather than a low value.
+         */
+        private fun RemoteViews.setMeter(p: Palette, prefix: String, fraction: Double, fill: Int) {
+            val cells = METER_SEGMENTS[prefix] ?: return
+            val clamped = if (fraction.isNaN()) 0.0 else fraction.coerceIn(0.0, 1.0)
+            val lit = if (clamped <= 0.0) 0 else Math.ceil(clamped * cells.size).toInt()
+            cells.forEachIndexed { i, id ->
+                setInt(id, "setBackgroundColor", if (i < lit) fill else p.track)
+            }
+        }
+
+        /**
+         * Applies a tile's border tint plus its number and unit colors.
+         *
+         * `okUnitColor` is the unit's hue while the tile is fine — each metric's
+         * own accent. Pass null for `numberId`/`unitId` on tiles that don't have
+         * one; a RemoteViews call against an id the inflated layout lacks is a
+         * no-op on some launchers and a crash on others.
+         */
+        private fun RemoteViews.paintCard(
+            p: Palette,
+            cardId: Int,
+            numberId: Int?,
+            unitId: Int?,
+            severity: Severity,
+            okUnitColor: Int = p.muted,
+        ) {
             setInt(cardId, "setBackgroundResource", cardBgRes(severity))
-            if (numberId != null) setTextColor(numberId, numberColor(severity))
-        }
-
-        /** Shows exactly one of a 3-stacked-bar {ok, warn, crit} set based on severity. */
-        private fun RemoteViews.showSeverityBar(okId: Int, warnId: Int, critId: Int, severity: Severity, progress: Int) {
-            setViewVisibility(okId, if (severity == Severity.OK) View.VISIBLE else View.GONE)
-            setViewVisibility(warnId, if (severity == Severity.WARN) View.VISIBLE else View.GONE)
-            setViewVisibility(critId, if (severity == Severity.CRIT) View.VISIBLE else View.GONE)
-            setProgressBar(okId, 100, progress, false)
-            setProgressBar(warnId, 100, progress, false)
-            setProgressBar(critId, 100, progress, false)
+            if (numberId != null) setTextColor(numberId, p.numberColor(severity))
+            if (unitId != null) setTextColor(unitId, p.accentColor(severity, okUnitColor))
         }
 
         private fun formatBytes(bytes: Long): Pair<String, String> {
@@ -231,196 +388,306 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        // ---- layouts ----
+        // ---- binding ---------------------------------------------------------
 
-        private fun buildCompact(context: Context, stats: SystemStats): RemoteViews {
-            val rv = RemoteViews(context.packageName, R.layout.widget_compact)
+        /**
+         * Fills one layout variant with the current reading.
+         *
+         * Every tile is bound unconditionally when the variant has it, and the
+         * variant flags gate whole sections rather than individual views — a
+         * RemoteViews call against an id that isn't in the inflated layout is a
+         * no-op on some launchers and a crash on others, so nothing is set
+         * speculatively.
+         */
+        private fun bind(
+            context: Context,
+            variant: Variant,
+            stats: SystemStats,
+            device: DeviceInfo,
+            appWidgetId: Int,
+        ): RemoteViews {
+            val rv = RemoteViews(context.packageName, variant.layout)
+            val p = palette(context)
+
+            bindIntents(context, rv, variant, appWidgetId)
+            if (variant.hasIdentity) bindIdentity(rv, variant, device)
+
+            // --- tiles present in every variant ---
 
             val ramSeverity = severityForPercent(stats.ramUsedPercent, warnAt = 70, critAt = 90)
-            rv.setTextViewText(R.id.widget_c_ram, "${stats.ramUsedPercent}%")
-            rv.applyCardSeverity(R.id.widget_c_card_ram, R.id.widget_c_ram, ramSeverity)
+            rv.setTextViewText(R.id.ram_num, stats.ramUsedPercent.toString())
+            rv.setMeter(p, "ram", stats.ramUsedPercent / 100.0, p.fillColor(ramSeverity, p.fillBlue))
+            rv.paintCard(p, R.id.card_ram, R.id.ram_num, R.id.ram_unit, ramSeverity, p.fillBlue)
 
             val diskSeverity = severityForPercent(stats.storageUsedPercent, warnAt = 80, critAt = 95)
-            rv.setTextViewText(R.id.widget_c_disk, "${stats.storageUsedPercent}%")
-            rv.applyCardSeverity(R.id.widget_c_card_disk, R.id.widget_c_disk, diskSeverity)
+            rv.setTextViewText(R.id.disk_num, stats.storageUsedPercent.toString())
+            rv.setMeter(p, "disk", stats.storageUsedPercent / 100.0, p.fillColor(diskSeverity, p.fillGray))
+            rv.paintCard(p, R.id.card_disk, R.id.disk_num, R.id.disk_unit, diskSeverity)
 
-            val (remHours, remMinutes) = remainingTime(stats)
             val batterySeverity = severityForBatteryLevel(stats)
-            rv.setTextViewText(R.id.widget_c_remaining, String.format(Locale.US, "%02d:%02d", remHours, remMinutes))
-            rv.applyCardSeverity(R.id.widget_c_card_remaining, R.id.widget_c_remaining, batterySeverity)
+            rv.setTextViewText(R.id.batt_num, stats.batteryPercent.toString())
+            rv.setMeter(p, "batt", stats.batteryPercent / 100.0, p.fillColor(batterySeverity, p.fillGreen))
+            rv.paintCard(p, R.id.card_batt, R.id.batt_num, R.id.batt_unit, batterySeverity, p.greenText)
+
+            // NANO stops here: it has no sub-lines and no further tiles.
+            if (variant == Variant.NANO) return rv
+            bindSubLines(rv, p, variant, stats)
+
+            // --- tiles from COMPACT up ---
+
+            val temp = stats.batteryTempC
+            val tempSeverity = severityForTemp(temp)
+            rv.setTextViewText(R.id.temp_num, temp?.let { String.format(Locale.US, "%.1f", it) } ?: "--")
+            // Scaled over 0..60 °C rather than 0..100: a phone that reaches 60 is
+            // already well past the crit threshold, so a 0..100 meter would spend
+            // its whole life in the bottom third.
+            rv.setMeter(p, "temp", (temp ?: 0.0) / 60.0, p.fillColor(tempSeverity, p.fillGreen))
+            rv.paintCard(p, R.id.card_temp, R.id.temp_num, R.id.temp_unit, tempSeverity, p.greenText)
+
+            if (variant == Variant.COMPACT) return rv
+
+            // --- tiles from MEDIUM up ---
+
+            rv.setTextViewText(R.id.run_num, runtimeLabel(stats))
+            rv.setTextViewText(R.id.run_badge, if (stats.isCharging) "CHARGING" else "DISCHARGING")
+            rv.setInt(
+                R.id.run_badge,
+                "setBackgroundResource",
+                if (stats.isCharging) R.drawable.widget_badge_ok else badgeBgRes(batterySeverity),
+            )
+            rv.setTextColor(
+                R.id.run_badge,
+                if (stats.isCharging) p.greenText else p.accentColor(batterySeverity, p.muted),
+            )
+            rv.paintCard(p, R.id.card_run, R.id.run_num, null, batterySeverity)
 
             val (downNum, downUnit) = formatBytes(stats.netDownTodayBytes)
             val downSeverity = severityForBytesToday(
                 stats.netDownTodayBytes,
                 warnAtBytes = (1.0 * GB).toLong(),
-                critAtBytes = (3.0 * GB).toLong(),
+                critAtBytes = DOWN_BUDGET_BYTES.toLong(),
             )
-            rv.setTextViewText(R.id.widget_c_net, "$downNum$downUnit")
-            rv.applyCardSeverity(R.id.widget_c_card_down, R.id.widget_c_net, downSeverity)
+            rv.setTextViewText(R.id.down_num, downNum)
+            rv.setTextViewText(R.id.down_unit, downUnit)
+            rv.setMeter(p, "down", stats.netDownTodayBytes / DOWN_BUDGET_BYTES, p.fillColor(downSeverity, p.fillBlue))
+            rv.paintCard(p, R.id.card_down, R.id.down_num, R.id.down_unit, downSeverity, p.fillBlue)
 
-            return rv
-        }
+            if (variant == Variant.MEDIUM) return rv
 
-        private fun buildFull(context: Context, stats: SystemStats): RemoteViews {
-            val rv = RemoteViews(context.packageName, R.layout.widget_full)
-            val dp = context.resources.displayMetrics.density
-            fun dpToPx(v: Int) = (v * dp).toInt()
+            // --- tiles only in FULL ---
 
-            // CPU — no public system-wide CPU% API on Android without root; left
-            // flat at 0 rather than faked (see SystemStats.kt). No severity: a
-            // permanently-0 reading isn't a real signal to color.
-            rv.setTextViewText(R.id.widget_cpu_num, "0")
-            rv.setProgressBar(R.id.widget_cpu_bar, 100, 0, false)
-            rv.setImageViewBitmap(
-                R.id.widget_cpu_spark,
-                SparklineRenderer.render(List(20) { 0f }, dpToPx(60), dpToPx(14), COLOR_GREEN),
+            val voltage = stats.batteryVoltageV
+            val voltageSeverity = severityForVoltage(voltage)
+            rv.setTextViewText(R.id.volt_num, voltage?.let { String.format(Locale.US, "%.2f", it) } ?: "--")
+            rv.setMeter(
+                p,
+                "volt",
+                ((voltage ?: VOLT_MIN) - VOLT_MIN) / (VOLT_MAX - VOLT_MIN),
+                p.fillColor(voltageSeverity, p.fillGreen),
             )
-
-            // RAM
-            val ramSeverity = severityForPercent(stats.ramUsedPercent, warnAt = 70, critAt = 90)
-            rv.setTextViewText(R.id.widget_ram_num, "${stats.ramUsedPercent}")
-            rv.setTextColor(R.id.widget_ram_pct, numberColor(ramSeverity))
-            rv.showSeverityBar(
-                R.id.widget_ram_bar_ok,
-                R.id.widget_ram_bar_warn,
-                R.id.widget_ram_bar_crit,
-                ramSeverity,
-                stats.ramUsedPercent,
-            )
-            rv.setTextViewText(
-                R.id.widget_ram_sub,
-                String.format(Locale.US, "%.1f / %.0fGB", stats.ramUsedGb, stats.ramTotalGb),
-            )
-            rv.applyCardSeverity(R.id.widget_card_ram, R.id.widget_ram_num, ramSeverity)
-
-            // Storage
-            val diskSeverity = severityForPercent(stats.storageUsedPercent, warnAt = 80, critAt = 95)
-            rv.setTextViewText(R.id.widget_disk_num, "${stats.storageUsedPercent}")
-            rv.setTextColor(R.id.widget_disk_pct, numberColor(diskSeverity))
-            rv.showSeverityBar(
-                R.id.widget_disk_bar_ok,
-                R.id.widget_disk_bar_warn,
-                R.id.widget_disk_bar_crit,
-                diskSeverity,
-                stats.storageUsedPercent,
-            )
-            rv.setTextViewText(R.id.widget_disk_sub, String.format(Locale.US, "%.0fGB total", stats.storageTotalGb))
-            rv.applyCardSeverity(R.id.widget_card_disk, R.id.widget_disk_num, diskSeverity)
-
-            // GPU — no public GPU-usage API on Android; left flat at 0, no severity.
-            rv.setTextViewText(R.id.widget_gpu_num, "0")
-            rv.setProgressBar(R.id.widget_gpu_bar, 100, 0, false)
-            rv.setImageViewBitmap(
-                R.id.widget_gpu_spark,
-                SparklineRenderer.render(List(20) { 0f }, dpToPx(60), dpToPx(14), COLOR_GREEN),
-            )
-
-            // Download / upload today (accumulated since local midnight — see
-            // SystemStats.kt; TrafficStats only gives a since-boot total, not a
-            // daily one).
-            val (downNum, downUnit) = formatBytes(stats.netDownTodayBytes)
-            val downSeverity = severityForBytesToday(
-                stats.netDownTodayBytes,
-                warnAtBytes = (1.0 * GB).toLong(),
-                critAtBytes = (3.0 * GB).toLong(),
-            )
-            rv.setTextViewText(R.id.widget_netdown_num, downNum)
-            rv.setTextViewText(R.id.widget_netdown_unit, downUnit)
-            rv.applyCardSeverity(R.id.widget_card_down, R.id.widget_netdown_num, downSeverity)
+            rv.paintCard(p, R.id.card_volt, R.id.volt_num, R.id.volt_unit, voltageSeverity)
 
             val (upNum, upUnit) = formatBytes(stats.netUpTodayBytes)
             val upSeverity = severityForBytesToday(
                 stats.netUpTodayBytes,
                 warnAtBytes = (200.0 * MB).toLong(),
-                critAtBytes = (1.0 * GB).toLong(),
+                critAtBytes = UP_BUDGET_BYTES.toLong(),
             )
-            rv.setTextViewText(R.id.widget_netup_num, upNum)
-            rv.setTextViewText(R.id.widget_netup_unit, upUnit)
-            rv.applyCardSeverity(R.id.widget_card_up, R.id.widget_netup_num, upSeverity)
+            rv.setTextViewText(R.id.up_num, upNum)
+            rv.setTextViewText(R.id.up_unit, upUnit)
+            rv.setMeter(p, "up", stats.netUpTodayBytes / UP_BUDGET_BYTES, p.fillColor(upSeverity, p.fillGray))
+            rv.paintCard(p, R.id.card_up, R.id.up_num, R.id.up_unit, upSeverity)
 
-            // Remaining battery time (real derived estimate — see remainingTime())
-            val (remHours, remMinutes) = remainingTime(stats)
-            val batterySeverity = severityForBatteryLevel(stats)
-            rv.setTextViewText(R.id.widget_remaining_time, String.format(Locale.US, "%02d:%02d", remHours, remMinutes))
-            rv.setTextColor(R.id.widget_remaining_time, numberColor(batterySeverity))
-            rv.setTextViewText(R.id.widget_remaining_status, if (stats.isCharging) "CHARGING" else "DISCHARGING")
-            rv.setTextColor(
-                R.id.widget_remaining_status,
-                if (stats.isCharging) COLOR_GREEN else numberColor(batterySeverity),
-            )
-            rv.applyCardSeverity(R.id.widget_card_remaining, null, batterySeverity)
-
-            // Voltage
-            val voltage = stats.batteryVoltageV ?: 0.0
-            val voltageSeverity = severityForVoltage(stats.batteryVoltageV)
-            rv.setTextViewText(R.id.widget_voltage_num, String.format(Locale.US, "%.2f", voltage))
-            val segments = if (voltage >= 3.95) 3 else if (voltage >= 3.8) 2 else 1
-            val amber = Color.parseColor("#f59e0b")
-            val dim = Color.parseColor("#27272a")
-            rv.setInt(R.id.widget_volt_seg1, "setBackgroundColor", if (segments >= 1) amber else dim)
-            rv.setInt(R.id.widget_volt_seg2, "setBackgroundColor", if (segments >= 2) amber else dim)
-            rv.setInt(R.id.widget_volt_seg3, "setBackgroundColor", if (segments >= 3) amber else dim)
-            rv.applyCardSeverity(R.id.widget_card_voltage, R.id.widget_voltage_num, voltageSeverity)
-
-            // Charge counter — Android has no public design-capacity API, so no
-            // "design" comparison is shown; just the real current charge.
-            val chargeMah = stats.batteryChargeCounterMah?.let { Math.round(it).toInt() }
-            rv.setTextViewText(R.id.widget_capacity_num, chargeMah?.toString() ?: "----")
-
-            // Health — Android exposes only a coarse GOOD/OVERHEAT/DEAD status, not
-            // a %, so this is left at a flat nominal value rather than measured.
-            rv.setTextViewText(R.id.widget_health_num, "100")
-
-            // Temp (battery temperature is the closest real hardware temperature
-            // Android exposes to apps)
-            val temp = stats.batteryTempC
-            val tempSeverity = severityForTemp(temp)
-            rv.setTextViewText(R.id.widget_coretemp_num, temp?.let { String.format(Locale.US, "%.1f", it) } ?: "--")
-            rv.setTextColor(R.id.widget_coretemp_num, numberColor(tempSeverity))
-            rv.setTextColor(R.id.widget_coretemp_unit, numberColor(tempSeverity))
-            val tempProgress = temp?.coerceIn(0.0, 100.0)?.toInt() ?: 0
-            rv.showSeverityBar(
-                R.id.widget_coretemp_bar_ok,
-                R.id.widget_coretemp_bar_warn,
-                R.id.widget_coretemp_bar_crit,
-                tempSeverity,
-                tempProgress,
-            )
-            rv.applyCardSeverity(R.id.widget_card_temp, null, tempSeverity)
-
-            // Uptime — flagged once the device has gone a while without a real
-            // restart, since a long-lived process can accumulate memory/battery
-            // drain issues that a reboot clears.
+            val uptimeSeverity = severityForUptime(stats.uptimeSec)
             val days = stats.uptimeSec / 86400
             val hours = (stats.uptimeSec % 86400) / 3600
-            val minutes = (stats.uptimeSec % 3600) / 60
-            val seconds = stats.uptimeSec % 60
-            val uptimeSeverity = severityForUptime(stats.uptimeSec)
-            rv.setTextViewText(R.id.widget_uptime_short, String.format(Locale.US, "${days}d %02dh", hours))
-            rv.setTextColor(R.id.widget_uptime_short, numberColor(uptimeSeverity))
-            rv.setTextViewText(R.id.widget_uptime_long, String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds))
-            rv.setTextViewText(
-                R.id.widget_uptime_hint,
-                when (uptimeSeverity) {
-                    Severity.CRIT -> "restart advised"
-                    Severity.WARN -> "consider a restart"
-                    Severity.OK -> ""
-                },
-            )
-            rv.setTextColor(R.id.widget_uptime_hint, numberColor(uptimeSeverity))
-            rv.applyCardSeverity(R.id.widget_card_uptime, null, uptimeSeverity)
+            rv.setTextViewText(R.id.upt_num, String.format(Locale.US, "%dd %02dh", days, hours))
+            rv.setMeter(p, "upt", stats.uptimeSec / UPTIME_BUDGET_SEC, p.fillColor(uptimeSeverity, p.fillGray))
+            rv.paintCard(p, R.id.card_upt, R.id.upt_num, null, uptimeSeverity)
 
             return rv
         }
 
-        private fun remainingTime(stats: SystemStats): Pair<Int, Int> {
-            if (stats.isCharging) return 0 to 0
-            val charge = stats.batteryChargeCounterMah
-            val current = stats.batteryCurrentMa
-            if (charge == null || current == null || current <= 0) return 0 to 0
-            val totalMinutes = ((charge / current) * 60).toInt().coerceAtLeast(0)
-            return (totalMinutes / 60) to (totalMinutes % 60)
+        /**
+         * Sub-lines under each value. Split out because NANO has no room for
+         * them, and because a couple of them say something different depending
+         * on severity (uptime turns into a nudge to restart).
+         */
+        private fun bindSubLines(rv: RemoteViews, p: Palette, variant: Variant, stats: SystemStats) {
+            rv.setTextViewText(
+                R.id.ram_sub,
+                String.format(Locale.US, "%.1f / %.0fGB", stats.ramUsedGb, stats.ramTotalGb),
+            )
+            rv.setTextViewText(
+                R.id.disk_sub,
+                String.format(
+                    Locale.US,
+                    "%.0f / %.0fGB",
+                    stats.storageUsedGb,
+                    stats.storageTotalGb,
+                ),
+            )
+            // Android's only app-readable hardware temperature is the battery
+            // sensor, so the tile says which sensor it is rather than implying SoC.
+            rv.setTextViewText(R.id.temp_sub, "battery")
+            rv.setTextViewText(
+                R.id.batt_sub,
+                stats.batteryChargeCounterMah?.let { String.format(Locale.US, "%.0f mAh", it) } ?: "charge n/a",
+            )
+
+            if (variant == Variant.COMPACT) return
+
+            rv.setTextViewText(R.id.run_sub, if (stats.isCharging) "n/a charging" else "remaining")
+            rv.setTextViewText(R.id.down_sub, "today rx")
+
+            if (variant == Variant.MEDIUM) return
+
+            rv.setTextViewText(
+                R.id.volt_sub,
+                stats.batteryCurrentMa?.let { String.format(Locale.US, "%.0f mA", it) } ?: "current n/a",
+            )
+            rv.setTextViewText(R.id.up_sub, "today tx")
+
+            val hours = (stats.uptimeSec % 86400) / 3600
+            val minutes = (stats.uptimeSec % 3600) / 60
+            val seconds = stats.uptimeSec % 60
+            val uptimeSeverity = severityForUptime(stats.uptimeSec)
+            rv.setTextViewText(
+                R.id.upt_sub,
+                when (uptimeSeverity) {
+                    Severity.CRIT -> "reboot now"
+                    Severity.WARN -> "reboot soon"
+                    Severity.OK -> String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+                },
+            )
+            rv.setTextColor(R.id.upt_sub, p.accentColor(uptimeSeverity, p.dim))
         }
+
+        /** The `device_info.sh` output rows, plus the prompt line's clock. */
+        private fun bindIdentity(rv: RemoteViews, variant: Variant, device: DeviceInfo) {
+            rv.setTextViewText(R.id.widget_device_value, device.deviceName)
+
+            if (variant == Variant.COMPACT) return
+
+            rv.setTextViewText(R.id.widget_os_value, "${device.osLabel} · API ${device.apiLevel}")
+            rv.setTextViewText(R.id.widget_soc_value, socLine(device))
+
+            if (variant.hasPromptLine) {
+                rv.setTextViewText(R.id.widget_synced_at, clock.format(Date()))
+            }
+        }
+
+        /**
+         * "Snapdragon 8 Elite Gen 5 · 8C" — the core count is worth the few
+         * characters, and the peak clock joins it when cpufreq is readable (it
+         * often isn't; see DeviceInfo).
+         */
+        private fun socLine(device: DeviceInfo): String {
+            val soc = device.socLabel ?: "soc unknown"
+            val peakClock = device.cpuMaxMhz?.let { String.format(Locale.US, " %.1fGHz", it / 1000.0) } ?: ""
+            return "$soc · ${device.cpuCores}C$peakClock"
+        }
+
+        private fun bindIntents(context: Context, rv: RemoteViews, variant: Variant, appWidgetId: Int) {
+            val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+            val openAppIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            rv.setOnClickPendingIntent(
+                R.id.widget_root,
+                PendingIntent.getActivity(context, appWidgetId * 10, openAppIntent, pendingFlags),
+            )
+
+            if (!variant.hasChrome) return
+
+            val refreshIntent = Intent(context, SystemStatsWidgetProvider::class.java).apply {
+                action = ACTION_REFRESH
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                // Distinct data per widget so the PendingIntents don't collapse
+                // into one another across instances.
+                data = Uri.parse("refresh://widget/$appWidgetId")
+            }
+            rv.setOnClickPendingIntent(
+                R.id.widget_refresh_btn,
+                PendingIntent.getBroadcast(context, appWidgetId * 10 + 1, refreshIntent, pendingFlags),
+            )
+        }
+
+        /**
+         * Hours:minutes of battery left, from the real charge counter ÷ the real
+         * current draw.
+         *
+         * "--:--" rather than "00:00" when it can't be computed: the estimate
+         * needs something to divide by, so it's genuinely unavailable while
+         * charging and on OEM builds that don't report CURRENT_NOW, and a zero
+         * there would read as "no time left".
+         */
+        private fun runtimeLabel(stats: SystemStats): String {
+            if (stats.isCharging) return "--:--"
+            val charge = stats.batteryChargeCounterMah ?: return "--:--"
+            val current = stats.batteryCurrentMa ?: return "--:--"
+            if (current <= 0) return "--:--"
+            val totalMinutes = ((charge / current) * 60).toInt().coerceAtLeast(0)
+            if (totalMinutes == 0) return "--:--"
+            return String.format(Locale.US, "%02d:%02d", totalMinutes / 60, totalMinutes % 60)
+        }
+    }
+}
+
+/** Simple three-tier state used to recolor a tile.s border, number and meter. */
+private enum class Severity { OK, WARN, CRIT }
+
+/**
+ * The widget's colors, resolved from `res/values/widget_colors.xml`.
+ *
+ * Read from resources rather than written as hex literals here so the palette
+ * lives in exactly one place on the Android side. (It is still mirrored by hand
+ * in `src/styles.css` for the in-app HUD — RemoteViews can't read CSS and the
+ * WebView can't read Android resources, so those two are the unavoidable
+ * duplication. Three copies would not be.)
+ *
+ * The `*Text` variants are the lighter readings of each accent: the saturated
+ * hue is fine as a meter fill but only reaches about 4:1 against the near-black
+ * window as small text.
+ */
+private class Palette(private val context: Context) {
+    private fun color(id: Int) = context.getColor(id)
+
+    val text = color(R.color.widget_text_100)
+    val muted = color(R.color.widget_text_500)
+    val dim = color(R.color.widget_text_600)
+    val track = color(R.color.widget_track)
+
+    val greenText = color(R.color.widget_green_text)
+    val warnText = color(R.color.widget_amber_text)
+    val critText = color(R.color.widget_red_text)
+
+    val fillGreen = color(R.color.widget_green)
+    val fillBlue = color(R.color.widget_blue)
+    val fillGray = color(R.color.widget_gray)
+    val fillWarn = color(R.color.widget_amber)
+    val fillCrit = color(R.color.widget_red)
+
+    /** A tile's headline number: neutral while fine, the severity hue once not. */
+    fun numberColor(severity: Severity): Int = when (severity) {
+        Severity.OK -> text
+        Severity.WARN -> warnText
+        Severity.CRIT -> critText
+    }
+
+    /** Small accent text (units, hints): keeps its own hue while fine. */
+    fun accentColor(severity: Severity, okColor: Int): Int = when (severity) {
+        Severity.OK -> okColor
+        Severity.WARN -> warnText
+        Severity.CRIT -> critText
+    }
+
+    /** A meter's lit cells: the metric's own accent while fine. */
+    fun fillColor(severity: Severity, okFill: Int): Int = when (severity) {
+        Severity.OK -> okFill
+        Severity.WARN -> fillWarn
+        Severity.CRIT -> fillCrit
     }
 }
 

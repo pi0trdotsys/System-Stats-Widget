@@ -4,5 +4,9 @@
     <string name="title_activity_main">System HUD</string>
     <string name="package_name">dev.pi0trdotsys.systemhud</string>
     <string name="custom_url_scheme">dev.pi0trdotsys.systemhud</string>
-    <string name="widget_description">Real-time battery, RAM, storage, network, CPU and uptime.</string>
+    <string name="widget_description">Device identity plus live RAM, storage, battery, thermals, network and uptime.</string>
+    <string name="widget_refresh_label">Refresh stats</string>
+    <!-- Deliberately not a real user@host: the widget shouldn't put an account
+         name on the home screen, and the point is the command, not the prompt. -->
+    <string name="widget_shell_prompt">$ ./device_info.sh</string>
 </resources>

@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sizing: targetCellWidth/Height are the Android 12+ way to state a preferred
+     size in launcher cells; minWidth/minHeight are the pre-12 fallback. The
+     minResize* floor is deliberately low (a 2x1 strip) because the provider now
+     ships a layout for that size instead of letting the 12-tile grid squash.
+
+     updatePeriodMillis=0: refresh is self-driven, see SystemStatsWidgetProvider.
+
+     previewLayout renders the real layout in the picker on Android 12+, which
+     stays accurate as the design changes; previewImage is the older fallback. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="280dp"
-    android:minHeight="340dp"
+    android:minWidth="250dp"
+    android:minHeight="300dp"
     android:minResizeWidth="140dp"
-    android:minResizeHeight="110dp"
+    android:minResizeHeight="60dp"
     android:targetCellWidth="4"
     android:targetCellHeight="5"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_full"
+    android:previewLayout="@layout/widget_full"
     android:previewImage="@drawable/widget_preview"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
