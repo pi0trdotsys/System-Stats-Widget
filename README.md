@@ -1,11 +1,15 @@
 <div align="center">
 
-# ⚡ SYSTEM HUD
+# System HUD (System-Stats-Widget)
+
+**Tactical HUD for your device's vitals — web app and Android widget · Taktyczny HUD z parametrami urządzenia — aplikacja web i widżet na Androida**
 
 ### `> $ ./device_info.sh — your phone, as a terminal window_`
 
 <sub>web app · native Android app · home-screen widget · zero fake numbers on-device</sub>
 
+[![License](https://img.shields.io/github/license/pi0trdotsys/System-Stats-Widget?style=flat-square&labelColor=0a0a0a)](LICENSE)
+[![CI](https://github.com/pi0trdotsys/System-Stats-Widget/actions/workflows/ci.yml/badge.svg)](https://github.com/pi0trdotsys/System-Stats-Widget/actions/workflows/ci.yml)
 ![status](https://img.shields.io/badge/status-nominal-22c55e?style=flat-square&labelColor=0a0a0a)
 ![platform](https://img.shields.io/badge/platform-web%20%7C%20android-3b82f6?style=flat-square&labelColor=0a0a0a)
 ![stack](https://img.shields.io/badge/stack-react%20·%20tanstack%20·%20kotlin-f59e0b?style=flat-square&labelColor=0a0a0a)
@@ -16,6 +20,71 @@
 <sub>↑ the actual widget, on an actual home screen, showing actual numbers. Nine live tiles under three lines of `device_info.sh` output — and yes, the phone really is a POCO F8 Ultra on Android 16.</sub>
 
 </div>
+
+---
+
+## Features
+
+- Glanceable vitals panel: RAM, storage, network, battery, thermals and uptime, drawn as a small macOS terminal window.
+- Nine live tiles plus a device identity block (Android build, model, SoC); the full in-app view adds two trend sparklines.
+- Quiet by default; a tile turns amber, then red, when a soft or hard threshold is crossed (same severity logic in the app and the widget).
+- Resizable native home-screen widget with four layouts (4×5 and up, ~4×3 to 4×4, ~2×2 to 3×2, and 1 cell tall).
+- Daily download/upload totals accumulated since local midnight.
+- Only real readings on-device: no CPU/GPU/battery-health tiles that could never be measured without root.
+- Web version with simulated values for demo purposes (clearly a fallback).
+
+## Tech stack
+
+- Web: React 19, TanStack Start / Router, Tailwind CSS 4, TypeScript, Vite; JetBrains Mono and Chakra Petch self-hosted from `public/fonts`
+- Android: Capacitor 8 shell with a Kotlin `SystemStatsPlugin`, `RemoteViews` widget, WorkManager + AlarmManager tick, SharedPreferences
+- Build tooling: Bun, Gradle (JDK 21+, Android SDK 36)
+
+## Getting started
+
+```bash
+bun install          # 📦 deps
+bun run dev           # 🌐 web dev server
+```
+
+<details>
+<summary><b>📱 building the Android app + widget</b></summary>
+<br>
+
+```bash
+bun run build:capacitor     # static client-only bundle → capacitor-www/
+bunx cap sync android       # copy web assets into the native shell
+cd android
+./gradlew assembleDebug     # 🤖 APK at app/build/outputs/apk/debug/
+```
+
+Needs a **JDK 21+** (the module compiles at language level 21) and an Android SDK with `platforms;android-36` + `build-tools;36.0.0`. Point Gradle at the SDK via `android/local.properties` — and write the path with **forward slashes**, because `.properties` treats `\` as an escape and `C:\Users\…` silently becomes `C:Users…`:
+
+```
+sdk.dir=C:/Users/you/path/to/android-sdk
+```
+
+Then long-press your home screen → **Widgets** → **System HUD**. Drag to resize: four layouts cover the range, and on Android 12+ all the applicable ones are handed to the launcher at once, so resizing switches between them instantly.
+
+| size | what you get |
+|---|---|
+| 4×5 and up | full window: prompt line + 3 identity rows + all 9 tiles |
+| ~4×3 to 4×4 | 3 identity rows + 6 tiles |
+| ~2×2 to 3×2 | one device line + the 4 headline tiles |
+| 1 cell tall (2×1 – 4×1) | no chrome, 3 big numbers — a title bar would eat a third of the height |
+
+<sub>Xiaomi/HyperOS blocks `adb install` until **Developer options → Install via USB** is enabled, and refuses to update an app signed with a different key — `adb uninstall` first if you've previously installed a build from another machine.</sub>
+
+Prefer not to build it yourself? Grab the latest signed APK from **[Releases](https://github.com/pi0trdotsys/System-Stats-Widget/releases/latest)**.
+
+</details>
+
+## Project status
+
+Active
+
+## License
+
+MIT — see [LICENSE](LICENSE)
 
 ---
 
@@ -99,47 +168,6 @@ We don't fake numbers we can't actually read. Android has locked down or never e
 **Three tiles were removed rather than fixed.** CPU usage %, GPU usage % and battery health % had been sitting at a hardcoded `0`, `0` and `100` since the beginning, because there is no way to read them on an unrooted device: Android has exposed no system-wide CPU-load API to apps since Android 8, has *never* had a public GPU-usage API, and `BatteryManager` reports only a coarse `GOOD`/`OVERHEAT`/`DEAD` enum instead of a wear percentage. A tile that can only ever show one number isn't a readout, it's decoration — so that space now carries the device identity above, which the platform does report truthfully.
 
 <sub>On web/dev mode every live value is simulated with a random walk (and a slowly climbing daily-traffic counter) purely for the demo animation — clearly a fallback, never shipped as "real" on a real device. The trend sparklines discard that seed entirely the moment a measured reading arrives, so a real device never plots invented history.</sub>
-
-</details>
-
----
-
-## 🚀 quickstart
-
-```bash
-bun install          # 📦 deps
-bun run dev           # 🌐 web dev server
-```
-
-<details>
-<summary><b>📱 building the Android app + widget</b></summary>
-<br>
-
-```bash
-bun run build:capacitor     # static client-only bundle → capacitor-www/
-bunx cap sync android       # copy web assets into the native shell
-cd android
-./gradlew assembleDebug     # 🤖 APK at app/build/outputs/apk/debug/
-```
-
-Needs a **JDK 21+** (the module compiles at language level 21) and an Android SDK with `platforms;android-36` + `build-tools;36.0.0`. Point Gradle at the SDK via `android/local.properties` — and write the path with **forward slashes**, because `.properties` treats `\` as an escape and `C:\Users\…` silently becomes `C:Users…`:
-
-```
-sdk.dir=C:/Users/you/path/to/android-sdk
-```
-
-Then long-press your home screen → **Widgets** → **System HUD**. Drag to resize: four layouts cover the range, and on Android 12+ all the applicable ones are handed to the launcher at once, so resizing switches between them instantly.
-
-| size | what you get |
-|---|---|
-| 4×5 and up | full window: prompt line + 3 identity rows + all 9 tiles |
-| ~4×3 to 4×4 | 3 identity rows + 6 tiles |
-| ~2×2 to 3×2 | one device line + the 4 headline tiles |
-| 1 cell tall (2×1 – 4×1) | no chrome, 3 big numbers — a title bar would eat a third of the height |
-
-<sub>Xiaomi/HyperOS blocks `adb install` until **Developer options → Install via USB** is enabled, and refuses to update an app signed with a different key — `adb uninstall` first if you've previously installed a build from another machine.</sub>
-
-Prefer not to build it yourself? Grab the latest signed APK from **[Releases](../../releases/latest)**.
 
 </details>
 
