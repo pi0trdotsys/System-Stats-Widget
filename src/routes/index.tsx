@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppUpdateCard, AppUpdateDialog } from "@/components/app-update";
+import { StudioBadge } from "@/components/studio-badge";
 import { useSystemStats } from "@/hooks/useSystemStats";
 import { StatCard } from "@/components/hud/StatCard";
 import { SegmentMeter } from "@/components/hud/SegmentMeter";
@@ -296,6 +297,7 @@ function Index() {
           <AppUpdateCard polish={false} />
         </div>
         <AppUpdateDialog polish={false} />
+        <StudioBadge className="font-mono" />
       </div>
     </main>
   );

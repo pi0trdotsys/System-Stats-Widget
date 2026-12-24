@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SystemStatsPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
+        AppSplash.show(this);
         super.onCreate(savedInstanceState);
     }
 }

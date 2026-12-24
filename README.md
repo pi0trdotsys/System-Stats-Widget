@@ -1,244 +1,218 @@
 <div align="center">
 
-# System HUD (System-Stats-Widget)
+<img src="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="96" alt="">
 
-**Tactical HUD for your device's vitals - web app and Android widget · Taktyczny HUD z parametrami urządzenia - aplikacja web i widżet na Androida**
+# System HUD
 
-### `> $ ./device_info.sh — your phone, as a terminal window_`
+**Your phone's vitals as a little terminal window: an Android app, a home-screen widget and a web page.**
 
-<sub>web app · native Android app · home-screen widget · zero fake numbers on-device</sub>
+🇬🇧 English · [🇵🇱 Polski](README.pl.md)
 
-[![License](https://img.shields.io/github/license/pi0trdotsys/System-Stats-Widget?style=flat-square&labelColor=0a0a0a)](LICENSE)
 [![CI](https://github.com/pi0trdotsys/System-Stats-Widget/actions/workflows/ci.yml/badge.svg)](https://github.com/pi0trdotsys/System-Stats-Widget/actions/workflows/ci.yml)
-![status](https://img.shields.io/badge/status-nominal-22c55e?style=flat-square&labelColor=0a0a0a)
-![platform](https://img.shields.io/badge/platform-web%20%7C%20android-3b82f6?style=flat-square&labelColor=0a0a0a)
-![stack](https://img.shields.io/badge/stack-react%20·%20tanstack%20·%20kotlin-f59e0b?style=flat-square&labelColor=0a0a0a)
-![vibes](https://img.shields.io/badge/vibes-immaculate-a1a1aa?style=flat-square&labelColor=0a0a0a)
+[![Release](https://img.shields.io/github/v/release/pi0trdotsys/System-Stats-Widget)](https://github.com/pi0trdotsys/System-Stats-Widget/releases/latest)
+![Android 7+](https://img.shields.io/badge/Android-7%2B-3DDC84?logo=android&logoColor=white)
+[![License](https://img.shields.io/github/license/pi0trdotsys/System-Stats-Widget)](LICENSE)
 
-<img src="docs/screenshots/android-widget.png" width="340" alt="System HUD home-screen widget, real device data, amber severity coloring visible">
-
-<sub>↑ the actual widget, on an actual home screen, showing actual numbers. Nine live tiles under three lines of `device_info.sh` output - and yes, the phone really is a POCO F8 Ultra on Android 16.</sub>
+[**Download**](https://github.com/pi0trdotsys/System-Stats-Widget/releases/latest) · [Changelog](CHANGELOG.md) · [Report a problem](https://github.com/pi0trdotsys/System-Stats-Widget/issues)
 
 </div>
 
----
+Most system monitors show you a number. This one shows you a **mood**. System HUD draws memory, storage, network, battery, temperature and uptime as a small macOS terminal window with `device_info.sh` in the title bar. It stays quiet in black and green until something drifts out of range. Then that tile turns amber, then red, and tells you why. No push notifications, no nagging, just a widget that occasionally raises an eyebrow.
+
+## Screenshots
+
+| Widget | App |
+| --- | --- |
+| <img src="docs/screenshots/android-widget.png" width="330" alt="Home-screen widget: a terminal window with the Android version, phone model, chip and nine tiles; today's download is amber"> | <img src="docs/screenshots/in-app-hud.png" width="330" alt="The app: the same window with two trend charts below the tiles"> |
+
+The numbers in the pictures are samples. On your phone they are real, and the [honesty table](#the-honesty-table) says where each one comes from.
 
 ## Features
 
-- Glanceable vitals panel: RAM, storage, network, battery, thermals and uptime, drawn as a small macOS terminal window.
-- Nine live tiles plus a device identity block (Android build, model, SoC); the full in-app view adds two trend sparklines.
-- Quiet by default; a tile turns amber, then red, when a soft or hard threshold is crossed (same severity logic in the app and the widget).
-- Resizable native home-screen widget with four layouts (4×5 and up, ~4×3 to 4×4, ~2×2 to 3×2, and 1 cell tall).
-- Daily download/upload totals accumulated since local midnight.
-- Ping next to today's download, and `offline` when there is no connection.
-- Whether the installed Android version still gets security updates, and since when it doesn't.
-- Only real readings on-device: no CPU/GPU/battery-health tiles that could never be measured without root.
-- Web version with simulated values for demo purposes (clearly a fallback).
-- Updates from inside the Android app: it finds a new version in this repository's releases on GitHub, lists everything that changed and installs it once you confirm.
-- Goes online for three things only: new versions on GitHub, ping (an empty connection to Cloudflare's `1.1.1.1`) and, once a day, the list of supported Android versions from [endoflife.date](https://endoflife.date/android). It is compared on the phone; nothing about the phone is sent. Without a connection everything else works as before.
-
-## Tech stack
-
-- Web: React 19, TanStack Start / Router, Tailwind CSS 4, TypeScript, Vite; JetBrains Mono and Chakra Petch self-hosted from `public/fonts`
-- Android: Capacitor 8 shell with a Kotlin `SystemStatsPlugin`, `RemoteViews` widget, WorkManager + AlarmManager tick, SharedPreferences
-- Build tooling: Bun, Gradle (JDK 21+, Android SDK 36)
+- **Nine live tiles**: RAM, storage, battery temperature, battery level, time left, voltage, download, upload and uptime. The app adds two trend charts.
+- **What this phone actually is**: Android version, model and chip, right under the title bar.
+- **Colour only when it is earned**: a tile turns amber, then red, at the same limits in the app and on the widget.
+- **Four widget sizes**: from a full window down to a strip one cell tall. Drag to resize.
+- **Today's traffic**: download and upload counted since local midnight. A restart does not lose the tally.
+- **Ping next to the download**: and a plain `offline` when there is no connection.
+- **Security updates**: the Android line says whether your version still gets them, and since when it doesn't.
+- **Only real readings**: no tile for anything an app cannot measure without root.
+- **Updates from inside the app**: it finds a new version, lists everything that changed and installs it once you confirm.
 
 ## Getting started
 
-```bash
-bun install          # 📦 deps
-bun run dev           # 🌐 web dev server
-```
+### Install
 
-<details>
-<summary><b>📱 building the Android app + widget</b></summary>
-<br>
+1. On a phone with Android 7.0 or newer, download the `.apk` file from the [latest release](https://github.com/pi0trdotsys/System-Stats-Widget/releases/latest).
+2. Open it and allow installation from this source when Android asks.
+3. Long-press your home screen, choose **Widgets**, then **System HUD**, and drag it to any size.
+
+### Update
+
+From version 1.3.0 on, the app takes new versions from this repository's [releases](https://github.com/pi0trdotsys/System-Stats-Widget/releases) itself. It looks for them when you open it, at most every 6 hours. Before installing, it checks that the file is exactly the one published here, is newer and is signed with the same key. You can also check by hand and read the history of changes under **Updates** at the bottom of the app.
+
+Older versions cannot do this yet: take the next one from the release page yourself. Versions 1.0.0 and 1.1.0 were signed with a different key and have to be uninstalled first.
+
+### Build from source
 
 ```bash
-bun run build:capacitor     # static client-only bundle → capacitor-www/
-bunx cap sync android       # copy web assets into the native shell
+bun install
+bun run dev                 # web version in a browser
+
+bun run build:capacitor     # static bundle for the phone, in capacitor-www/
+bunx cap sync android       # copies it into the Android project
 cd android
-./gradlew assembleDebug     # 🤖 APK at app/build/outputs/apk/debug/
+./gradlew assembleDebug     # APK in app/build/outputs/apk/debug/
 ```
 
-Needs a **JDK 21+** (the module compiles at language level 21) and an Android SDK with `platforms;android-36` + `build-tools;36.0.0`. Point Gradle at the SDK via `android/local.properties` - and write the path with **forward slashes**, because `.properties` treats `\` as an escape and `C:\Users\…` silently becomes `C:Users…`:
+Android needs **JDK 21 or newer** and an Android SDK with `platforms;android-36` and `build-tools;36.0.0`. Point Gradle at the SDK in `android/local.properties`, with **forward slashes**. In that file `\` is an escape character, so `C:\Users\…` silently becomes `C:Users…`:
 
+```properties
+sdk.dir=C:/Android/sdk
 ```
-sdk.dir=C:/Users/you/path/to/android-sdk
-```
 
-Then long-press your home screen → **Widgets** → **System HUD**. Drag to resize: four layouts cover the range, and on Android 12+ all the applicable ones are handed to the launcher at once, so resizing switches between them instantly.
+Xiaomi phones with HyperOS block `adb install` until you turn on **Developer options → Install via USB**. Android also refuses to update an app signed with a different key: run `adb uninstall` first if the installed build comes from another computer.
 
-| size | what you get |
-|---|---|
-| 4×5 and up | full window: prompt line + 3 identity rows + all 9 tiles |
-| ~4×3 to 4×4 | 3 identity rows + 6 tiles |
-| ~2×2 to 3×2 | one device line + the 4 headline tiles |
-| 1 cell tall (2×1 – 4×1) | no chrome, 3 big numbers - a title bar would eat a third of the height |
+## Widget sizes
 
-<sub>Xiaomi/HyperOS blocks `adb install` until **Developer options → Install via USB** is enabled, and refuses to update an app signed with a different key - `adb uninstall` first if you've previously installed a build from another machine.</sub>
+| Size | What you get |
+| --- | --- |
+| 4×5 and up | the full window: a prompt line, three lines about the phone and all nine tiles |
+| about 4×3 to 4×4 | three lines about the phone and six tiles |
+| about 2×2 to 3×2 | one line about the phone and the four most important tiles |
+| 1 cell tall (2×1 to 4×1) | no window, three big numbers. A title bar would eat a third of the height |
 
-Prefer not to build it yourself? Grab the latest signed APK from **[Releases](https://github.com/pi0trdotsys/System-Stats-Widget/releases/latest)**.
+On Android 12 and newer the launcher gets all matching layouts at once, so they switch the moment you resize.
 
-</details>
+## The mood ring
 
-## Project status
+Every tile is quiet by default. No rainbow dashboard, no anxiety-inducing gradients on numbers that are perfectly fine.
 
-Active
-
-## License
-
-MIT - see [LICENSE](LICENSE)
-
----
-
-## 🧭 what is this
-
-Most system monitors show you a number. This one shows you a **mood**.
-
-`SYSTEM HUD` is a glanceable vitals panel - RAM, storage, network, battery, thermals, uptime - drawn as a small macOS terminal window sitting on your home screen. Traffic lights in the title bar, `device_info.sh` as the window title, and the script's "output" underneath: what this phone actually *is* (Android build, model, SoC), then nine live tiles. It stays quiet in black and green until something drifts out of range, at which point the tile in question turns amber, then red, and tells you why. No push notifications, no nagging. Just a widget that occasionally raises an eyebrow.
-
-Ships two ways:
-
-| 🌐 web | 📱 android |
-|---|---|
-| TanStack Start SPA, deploy anywhere | Capacitor-wrapped native app |
-| animated, always-on dashboard | **real** home-screen widget, resizable |
-| great for a second monitor / kiosk | reads actual hardware via native Kotlin |
-| identical severity logic to the widget | identical everything, basically |
+| State | When | Look |
+| --- | --- | --- |
+| 🟢 nominal | everything within range | white and green, calm border |
+| 🟡 elevated | past a soft limit | amber number and border |
+| 🔴 critical | past a hard limit | red number and border |
 
 <details>
-<summary><b>🖼️ click for the full in-app view</b></summary>
+<summary><b>The actual limits</b></summary>
 <br>
 
-The in-app HUD - the same window chrome, the same `device_info.sh` block, the same nine tiles in the same order as the widget's largest layout, plus a pair of trend sparklines the widget can't have (the app polls once a second and stays mounted, so its history is genuinely continuous; the widget's process is torn down between ticks).
-
-<img src="docs/screenshots/in-app-hud.png" width="380" alt="System HUD full in-app dashboard, real device data, amber and green states visible">
-
-</details>
-
----
-
-## 🎛️ the mood ring
-
-Every tile is quiet by default - no rainbow dashboard, no anxiety-inducing gradients on numbers that are perfectly fine. Color only shows up when it's earned:
-
-| state | trigger | look |
-|---|---|---|
-| 🟢 nominal | everything's within range | neutral white/green, calm border |
-| 🟡 elevated | crossed a soft threshold | amber number, amber card outline |
-| 🔴 critical | crossed a hard threshold | red number, red card outline |
-
-<details>
-<summary><b>the actual thresholds</b> 🔬</summary>
-<br>
-
-| tile | 🟡 amber at | 🔴 red at |
-|---|---|---|
+| Tile | 🟡 amber | 🔴 red |
+| --- | --- | --- |
 | RAM | 70% used | 90% used |
 | Storage | 80% used | 95% used |
-| Battery temp | 45°C | 65°C |
-| Battery level (discharging) | ≤30% | ≤15% |
-| Uptime | 3 days | 7 days - go on, reboot it |
-| Download / upload (today) | 1GB / 200MB | 3GB / 1GB |
-| Voltage | <3.8V | <3.5V |
+| Battery temperature | 45°C | 65°C |
+| Battery level, when not charging | 30% or less | 15% or less |
+| Uptime | 3 days | 7 days. Go on, reboot it |
+| Download / upload today | 1 GB / 200 MB | 3 GB / 1 GB |
+| Voltage | below 3.8 V | below 3.5 V |
 
-Same numbers, same code path, on the widget and in the app - defined once in [`SystemStatsWidgetProvider.kt`](android/app/src/main/java/dev/pi0trdotsys/systemhud/widget/SystemStatsWidgetProvider.kt) and mirrored in [`src/lib/severity.ts`](src/lib/severity.ts).
-
-</details>
-
----
-
-## 🔩 the honesty table
-
-We don't fake numbers we can't actually read. Android has locked down or never exposed some of these to apps - here's exactly what's real vs. what's structurally impossible without root:
-
-<details open>
-<summary><b>show me</b> 👀</summary>
-<br>
-
-| metric | on native Android | why |
-|---|---|---|
-| 🔋 battery %, voltage, temp, current, charge | ✅ real, live | `BatteryManager` - fully public API |
-| 🧠 RAM used / total | ✅ real, live | `ActivityManager.MemoryInfo` |
-| 💾 storage used / total | ✅ real, live | `StatFs` |
-| 📶 download / upload **today** | ✅ real, accumulated | `TrafficStats` deltas, persisted since local midnight |
-| ⏱️ uptime | ✅ real, live | `SystemClock.elapsedRealtime()` |
-| 🤖 Android version + codename + API | ✅ real | `Build.VERSION`, plus an AOSP codename table (`36 → Baklava`) |
-| 📱 device marketing name | ✅ real | `ro.product.marketname` via one cached `getprop`, falling back to `Build.MANUFACTURER` + `MODEL` |
-| 🔲 SoC name | ✅ real | `Build.SOC_MODEL` + a part-number table (`SM8850 → Snapdragon 8 Elite Gen 5`), falling back to the raw part number |
-| 🧮 CPU cores / peak clock | ✅ real, best-effort | `availableProcessors()` + `/sys/.../cpufreq`, the latter blocked on some OEMs → omitted, never faked |
-
-**Three tiles were removed rather than fixed.** CPU usage %, GPU usage % and battery health % had been sitting at a hardcoded `0`, `0` and `100` since the beginning, because there is no way to read them on an unrooted device: Android has exposed no system-wide CPU-load API to apps since Android 8, has *never* had a public GPU-usage API, and `BatteryManager` reports only a coarse `GOOD`/`OVERHEAT`/`DEAD` enum instead of a wear percentage. A tile that can only ever show one number isn't a readout, it's decoration - so that space now carries the device identity above, which the platform does report truthfully.
-
-<sub>On web/dev mode every live value is simulated with a random walk (and a slowly climbing daily-traffic counter) purely for the demo animation - clearly a fallback, never shipped as "real" on a real device. The trend sparklines discard that seed entirely the moment a measured reading arrives, so a real device never plots invented history.</sub>
+They are defined in [`SystemStatsWidgetProvider.kt`](android/app/src/main/java/dev/pi0trdotsys/systemhud/widget/SystemStatsWidgetProvider.kt) and mirrored for the app in [`severity.ts`](src/lib/severity.ts).
 
 </details>
 
----
+## The honesty table
 
-## 🏗️ how it's built
+We don't fake numbers we can't read. Android locked some of them down and never exposed others, so here is what is real and where it comes from:
+
+| Reading | Real on Android | Source |
+| --- | --- | --- |
+| Battery level, voltage, temperature, current, charge | yes, live | `BatteryManager`, a public API |
+| RAM used and total | yes, live | `ActivityManager.MemoryInfo` |
+| Storage used and total | yes, live | `StatFs` |
+| Download and upload **today** | yes, added up | changes of `TrafficStats`, kept since local midnight |
+| Uptime | yes, live | `SystemClock.elapsedRealtime()` |
+| Ping | yes, measured | time to open an empty connection to Cloudflare |
+| Android version, codename, API | yes | `Build.VERSION` and a table of codenames (`36 → Baklava`) |
+| Support of this Android version | yes, once a day | the list from [endoflife.date](https://endoflife.date/android) |
+| Name of the phone | yes | `ro.product.marketname`, otherwise manufacturer and model |
+| Chip | yes | `Build.SOC_MODEL` and a table of names (`SM8850 → Snapdragon 8 Elite Gen 5`), otherwise the raw part number |
+| CPU cores and top clock | yes, if the phone allows it | `availableProcessors()` and `/sys/.../cpufreq`; left out where the maker blocks it, never invented |
+
+**Three tiles were removed rather than fixed.** CPU usage, GPU usage and battery health had been sitting at a hardcoded `0`, `0` and `100` since the beginning, because an app without root cannot read them. Android has given apps no system-wide CPU load since Android 8 and has *never* had a public API for GPU usage, and `BatteryManager` reports only a coarse `GOOD`/`OVERHEAT`/`DEAD` instead of a wear percentage. A tile that can only ever show one number isn't a readout, it's decoration.
+
+In a browser every live value is simulated for the demo, with a random walk and a slowly climbing traffic counter. The app on a phone throws those values away as soon as the first real reading arrives, so its charts never show invented history.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[🎨 React + TanStack Start] -->|bun run build:capacitor| B[📦 static bundle]
-    B -->|Capacitor| C[📱 Android shell]
-    C --> D[🧩 SystemStatsPlugin]
-    E[🔩 Kotlin: BatteryManager · StatFs · TrafficStats] --> D
-    E --> F[🏠 Home-screen widget]
-    D -->|same real data, same severity math| A
+    A[React + TanStack Start] -->|bun run build:capacitor| B[static bundle]
+    B -->|Capacitor| C[Android shell]
+    C --> D[SystemStatsPlugin]
+    E[Kotlin: BatteryManager · StatFs · TrafficStats] --> D
+    E --> F[home-screen widget]
+    D -->|same data, same limits| A
 ```
 
-- **Web**: React 19 + TanStack Start/Router + Tailwind v4. Type is `JetBrains Mono` for every value (tabular, so a number ticking `9 → 10` never nudges what's beside it) paired with `Chakra Petch` for labels. Both are **self-hosted** from `public/fonts` rather than pulled from Google Fonts, because the same bundle ships inside the Capacitor WebView, which is frequently offline.
-- **Native bridge**: a tiny Capacitor plugin exposes the exact same reading the widget uses, so the in-app screen and the widget never disagree - down to which tiles are glowing amber right now. Device identity comes over a separate `getDeviceInfo()` call, fetched once on mount since none of it can change while the process lives.
-- **Widget**: classic `RemoteViews` (not Glance) - `WorkManager` for a 15-min battery-friendly floor, plus a ~30s `AlarmManager` tick since every read here is a cheap local syscall, not a network call. Daily traffic counters live in `SharedPreferences` and survive a process kill or a reboot without losing the day's tally. Meters are ten discrete cells rather than a `ProgressBar`, because `RemoteViews` can't retint a `progressDrawable` but a cell's background colour is one call away - and it reads better anyway, as a level meter rather than a smooth bar.
-- **Four layouts, one spec**: `RemoteViews` can't use `<include>` (every targeted view needs a unique id), so the four size variants are ~4,000 lines of near-identical XML. They're emitted from one card spec by [`tools/gen-widget-layouts.sh`](tools/gen-widget-layouts.sh) rather than hand-written, so they can't drift apart - edit the spec, re-run it, commit the result.
+- **One source of readings.** A small Capacitor plugin gives the app the same reading the widget uses, so they never disagree, down to which tiles glow amber right now.
+- **App.** It reads everything once a second and measures ping every 10 seconds. Facts about the phone are read once, because they cannot change while the app runs.
+- **Widget.** Classic `RemoteViews`, refreshed about every 30 seconds by `AlarmManager`, with `WorkManager` every 15 minutes as a safety net. That is cheap, because every reading is a local system call; only ping and the support list use the network. Traffic counters live in `SharedPreferences`.
+- **Meters.** Ten separate cells instead of a `ProgressBar`. `RemoteViews` cannot recolour a progress bar, but a cell's background is one call away, and it reads better as a level meter anyway.
+- **Type.** JetBrains Mono for values, so a number ticking from `9` to `10` never nudges its neighbours, and Chakra Petch for labels. Both ship with the app, because phones are often offline.
+
+Two bugs cost an evening each and are written down so that you can keep yours: [field notes](docs/field-notes.md).
+
+## Web version
+
+| Web | Android |
+| --- | --- |
+| a TanStack Start app you can put anywhere | a native app with Capacitor inside |
+| an animated dashboard that is always on, great for a second monitor | a **real** home-screen widget you can resize |
+| simulated numbers | real hardware, read in Kotlin |
+| the same limits and colours | the same everything, basically |
+
+## Privacy
+
+The app goes online for three things only:
+
+- **GitHub**: the public list of releases and a new version,
+- **Cloudflare** (`1.1.1.1`): an empty connection that measures ping,
+- **[endoflife.date](https://endoflife.date/android)**: once a day, the list of supported Android versions, compared on the phone.
+
+Nothing about the phone is sent anywhere. Without a connection everything else works as before.
+
+## Tech stack
+
+- Web: React 19, TanStack Start and Router, Tailwind CSS 4, TypeScript, Vite
+- Android: Capacitor 8, Kotlin and Java, `RemoteViews`, WorkManager and AlarmManager
+- Tools: Bun, Gradle, JDK 21, Android SDK 36
+
+## Development
+
+`bun run lint` checks the web part, `./gradlew testDebugUnitTest lintDebug` in `android/` the native one.
+
+`RemoteViews` cannot use `<include>`, so the four widget layouts are about 4,000 lines of nearly identical XML. Do not edit them by hand: change the description of a tile in [`tools/gen-widget-layouts.sh`](tools/gen-widget-layouts.sh), run it and commit the result.
+
+## Project status
+
+Active. On the list:
+
+- [ ] real system-wide CPU load on rooted phones
+- [ ] text drawn as a picture, so that the widget can use the app's own typefaces
+- [ ] an iOS widget (WidgetKit), with the same rules of honesty
+- [ ] a "why is my GPU tile always 0" FAQ nobody will read. Now truly unanswerable, the tile is gone
 
 <details>
-<summary><b>🪲 field notes: the bug that only a launcher could love</b></summary>
+<summary><b>Already done</b></summary>
 <br>
 
-Early on, the redesigned widget built fine, pushed valid `RemoteViews` on every tick, and still rendered as a flat **"Nie można wczytać widżetu"** on-device - no exception anywhere, in either process. Turned out this specific launcher (HyperOS) silently refuses to inflate a `RemoteViews` layout that references a custom `style="@style/…"` resource - framework styles and plain inline attributes both work fine, only *app-defined* styles do not, and nothing logs why. Bisected it down with a minimal test layout, found the one line, inlined every attribute across both widget layouts, and it's rendered clean ever since. Filed here so the next person who hits it doesn't lose an evening to it.
+- [x] real battery, RAM, storage and uptime
+- [x] a resizable native widget that matches the app
+- [x] an adaptive app icon
+- [x] daily download and upload instead of the speed at one moment
+- [x] colours by severity, shared by the app and the widget
+- [x] the terminal window, `device_info.sh` and all
+- [x] the real identity of the phone in place of the three tiles that could never be real
+- [x] four sizes, handed to the launcher together
 
 </details>
 
-<details>
-<summary><b>🔤 field notes: the widget can't have your font</b></summary>
-<br>
+## License
 
-The app HUD renders in JetBrains Mono and Chakra Petch. The widget does **not**, and can't.
+MIT, see [LICENSE](LICENSE).
 
-Both faces are bundled as proper Android font resources (`res/font/*.ttf`, confirmed present in the built APK) and every widget `TextView` carried `android:fontFamily="@font/jetbrains_mono_extrabold"` - compiled correctly, verifiable with `aapt2 dump xmltree`. On-device it rendered in Roboto. No warning, no exception, nothing in `logcat`. Forcing a full re-inflate (kill the launcher, not just `updateAppWidget` - XML attributes only apply at inflation, a widget update merely *reapplies* to the existing view tree) changed nothing. Neither did pointing straight at a `.ttf` instead of at a `<font-family>` xml.
-
-The decisive test was to swap one label to `android:fontFamily="serif"` and the title to `"monospace"`: **both applied instantly.** So the attribute works - the widget host simply won't load *app* font resources, because it inflates the layout in the launcher's own process. Same silent-failure family as the `style="@style/…"` note above.
-
-The only real workaround is rendering every string to a `Bitmap` and shipping it via `setImageViewBitmap`, which fights the sized-`RemoteViews` setup (each size variant would carry its own copy of every glyph run). So the widget keeps the app's type *pairing* instead of its exact faces: system `monospace` for values, `sans-serif-condensed` for labels. Same structure, same rhythm, whatever mono the OEM ships.
-
-</details>
-
----
-
-## 🗺️ roadmap
-
-- [x] real battery / RAM / disk / uptime on-device
-- [x] resizable native widget matching the web UI pixel-for-pixel
-- [x] adaptive app icon
-- [x] daily download/upload totals instead of instant throughput
-- [x] severity-based coloring, shared between app and widget
-- [x] macOS terminal-window chrome, `device_info.sh` and all
-- [x] real device identity (Android build, model, SoC) in place of the three tiles that could never be real
-- [x] four size layouts, handed to the launcher together so resizing is instant
-- [ ] rooted-device path for real system-wide CPU%
-- [ ] bitmap-rendered text, so the widget can use the app's actual typefaces
-- [ ] iOS widget (WidgetKit) - same honesty rules apply
-- [ ] a "why is my GPU tile always 0" FAQ nobody will read - now genuinely unanswerable, the tile is gone
-
----
-
-<div align="center">
-
-<sub>built with 🖤 and an unreasonable amount of respect for real data by <a href="https://github.com/pi0trdotsys">@pi0trdotsys</a></sub>
+Built with 🖤 and an unreasonable amount of respect for real data by [@pi0trdotsys](https://github.com/pi0trdotsys).
 
 `// sigma.forecast() > the dashboard waits for no one_`
-
-</div>
