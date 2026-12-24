@@ -9,6 +9,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
+    "test": "bun test src",
     "format": "prettier --write .",
     "build:capacitor": "vite build --config vite.capacitor.config.ts && mv capacitor-www/capacitor-entry.html capacitor-www/index.html"
   },

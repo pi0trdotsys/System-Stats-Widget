@@ -30,7 +30,7 @@ const TONES: Record<Tone, { border: string; background: string; color: string }>
 export function StateBadge({ children, tone }: Props) {
   return (
     <span
-      className="self-start rounded border px-[5px] py-[1px] font-display text-[9px] font-bold uppercase tracking-[0.04em]"
+      className="self-start whitespace-nowrap rounded border px-[5px] py-[1px] font-display text-[9px] font-bold uppercase tracking-[0.04em]"
       style={TONES[tone]}
     >
       {children}

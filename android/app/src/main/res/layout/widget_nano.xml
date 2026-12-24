@@ -61,13 +61,14 @@
                     android:padding="5dp">
 
                     <TextView
+                        android:id="@+id/ram_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="RAM"
+                        android:text="@string/widget_label_ram"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -214,13 +215,14 @@
                     android:padding="5dp">
 
                     <TextView
+                        android:id="@+id/disk_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Storage"
+                        android:text="@string/widget_label_disk"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -366,13 +368,14 @@
                     android:padding="5dp">
 
                     <TextView
+                        android:id="@+id/batt_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Battery"
+                        android:text="@string/widget_label_batt"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"

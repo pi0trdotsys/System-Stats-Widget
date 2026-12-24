@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_description">Co to za telefon, a do tego na żywo: RAM, pamięć na dane, bateria, temperatura, sieć i czas od uruchomienia.</string>
+    <string name="widget_refresh_label">Odśwież odczyty</string>
+</resources>

@@ -68,29 +68,40 @@ class OnlineSourcesTest {
     }
 
     @Test fun labelsAreShortAndNeverInvented() {
-        assertEquals("ping 24ms", OnlineStatus(true, 24, null).downLine)
-        assertEquals("ping 1.8s", OnlineStatus(true, 1_840, null).downLine)
-        assertEquals("offline", OnlineStatus(false, 24, null).downLine)
-        assertNull(OnlineStatus(true, null, null).downLine)
-        assertNull(OnlineStatus(true, 24, null).supportLabel)
-        assertEquals("supported", OnlineStatus(false, null, AndroidSupport(true)).supportLabel)
-        assertEquals("updates ended 2026-02", OnlineStatus(true, 24, AndroidSupport(false, "2026-02-02")).supportLabel)
-        assertEquals("no updates", OnlineStatus(true, 24, AndroidSupport(false)).supportLabel)
+        assertEquals("ping 24ms", OnlineStatus(true, 24, null).downLine(polish = false))
+        assertEquals("ping 1.8s", OnlineStatus(true, 1_840, null).downLine(polish = false))
+        assertEquals("offline", OnlineStatus(false, 24, null).downLine(polish = false))
+        assertEquals("ping 24ms", OnlineStatus(true, 24, null).downLine(polish = true))
+        assertEquals("ping 1,8s", OnlineStatus(true, 1_840, null).downLine(polish = true))
+        assertEquals("brak sieci", OnlineStatus(false, 24, null).downLine(polish = true))
+        for (polish in listOf(true, false)) {
+            assertNull(OnlineStatus(true, null, null).downLine(polish))
+            assertNull(OnlineStatus(true, 24, null).supportLabel(polish))
+        }
+        val labels = listOf(AndroidSupport(true), AndroidSupport(false, "2026-02-02"), AndroidSupport(false))
+            .map { OnlineStatus(true, 24, it) }
+        assertEquals(listOf("supported", "updates ended 2026-02", "no updates"), labels.map { it.supportLabel(polish = false) })
+        assertEquals(listOf("wspierany", "bez łatek od 2026-02", "bez aktualizacji"), labels.map { it.supportLabel(polish = true) })
     }
 
     /** The widget cuts off what doesn't fit, and it would cut the warning: it comes last. */
     @Test fun linesFitOnTheWidget() {
-        for (ms in listOf(1, 24, 184, 999, 1_000, 1_840, 2_000)) {
-            val line = checkNotNull(OnlineStatus(true, ms, null).downLine)
-            assertTrue(line, line.length <= 10)
+        for (polish in listOf(true, false)) {
+            for (ms in listOf(1, 24, 184, 999, 1_000, 1_840, 2_000)) {
+                val line = checkNotNull(OnlineStatus(true, ms, null).downLine(polish))
+                assertTrue(line, line.length <= 10)
+            }
+            assertTrue(checkNotNull(OnlineStatus(false, null, null).downLine(polish)).length <= 10)
+            val ended = OnlineStatus(true, null, AndroidSupport(false, "2026-02-02"))
+            for (version in listOf("7.1.2", "8.1.0", "9", "13")) {
+                val line = ended.osLine(device(version, "Tiramisu", 33), polish)
+                assertTrue(line, line.length <= 35 && line.endsWith(" 2026-02"))
+            }
         }
-        val ended = OnlineStatus(true, null, AndroidSupport(false, "2026-02-02"))
-        for (version in listOf("7.1.2", "8.1.0", "9", "13")) {
-            val line = ended.osLine(device(version, "Tiramisu", 33))
-            assertTrue(line, line.length <= 35 && line.endsWith("updates ended 2026-02"))
-        }
-        val supported = OnlineStatus(true, null, AndroidSupport(true)).osLine(device("15", "Vanilla Ice Cream", 35))
-        assertEquals("Android 15 · API 35 · supported", supported)
+        val supported = OnlineStatus(true, null, AndroidSupport(true))
+        val phone = device("15", "Vanilla Ice Cream", 35)
+        assertEquals("Android 15 · API 35 · supported", supported.osLine(phone, polish = false))
+        assertEquals("Android 15 · API 35 · wspierany", supported.osLine(phone, polish = true))
     }
 
     private fun device(version: String, codename: String?, apiLevel: Int) = DeviceInfo(

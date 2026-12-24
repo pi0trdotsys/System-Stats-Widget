@@ -224,13 +224,14 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/ram_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="RAM"
+                        android:text="@string/widget_label_ram"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -389,13 +390,14 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/disk_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Storage"
+                        android:text="@string/widget_label_disk"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -553,13 +555,14 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/temp_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Temp"
+                        android:text="@string/widget_label_temp"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -702,7 +705,7 @@
                         android:ellipsize="end"
                         android:fontFamily="monospace"
                         android:singleLine="true"
-                        android:text="battery"
+                        android:text="@string/widget_sub_temp"
                         android:textColor="@color/widget_text_600"
                         android:textSize="7.5sp" />
                 </LinearLayout>
@@ -727,13 +730,14 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/batt_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Battery"
+                        android:text="@string/widget_label_batt"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -892,13 +896,14 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/run_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Runtime"
+                        android:text="@string/widget_label_run"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -948,7 +953,7 @@
                         android:paddingRight="4dp"
                         android:paddingBottom="1dp"
                         android:singleLine="true"
-                        android:text="DISCHARGING"
+                        android:text="@string/widget_badge_discharging"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_400"
                         android:textStyle="bold"
@@ -962,7 +967,7 @@
                         android:ellipsize="end"
                         android:fontFamily="monospace"
                         android:singleLine="true"
-                        android:text="remaining"
+                        android:text="@string/widget_sub_remaining"
                         android:textColor="@color/widget_text_600"
                         android:textSize="7.5sp" />
                 </LinearLayout>
@@ -977,13 +982,14 @@
                     android:padding="6dp">
 
                     <TextView
+                        android:id="@+id/down_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:fontFamily="sans-serif-condensed"
                         android:letterSpacing="0.07"
                         android:singleLine="true"
-                        android:text="Down"
+                        android:text="@string/widget_label_down"
                         android:textAllCaps="true"
                         android:textColor="@color/widget_text_500"
                         android:textStyle="bold"
@@ -1126,7 +1132,7 @@
                         android:ellipsize="end"
                         android:fontFamily="monospace"
                         android:singleLine="true"
-                        android:text="today rx"
+                        android:text="@string/widget_sub_today_down"
                         android:textColor="@color/widget_text_600"
                         android:textSize="7.5sp" />
                 </LinearLayout>

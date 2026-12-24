@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor } from "@capacitor/core";
+import { useLanguage } from "@/lib/i18n";
+import { SystemStatsNative } from "@/lib/native";
 
 /**
  * Live readings. CPU%, GPU% and battery-health% used to be here as hardcoded
@@ -91,15 +93,11 @@ interface NativeSystemStats {
   uptimeSec: number;
 }
 
-interface SystemStatsPlugin {
+export interface SystemStatsPlugin {
   getStats(): Promise<NativeSystemStats>;
   getDeviceInfo(): Promise<DeviceInfo>;
   getOnlineStatus(): Promise<OnlineStatus>;
 }
-
-// Native plugin. Absent on web/PWA — calls throw there, caught below, which
-// leaves the simulated fallback data in place.
-const SystemStatsNative = registerPlugin<SystemStatsPlugin>("SystemStats");
 
 function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -218,6 +216,7 @@ export function useSystemStats(): {
 } {
   const startRef = useRef<number>(Date.now());
   const native = isNative();
+  const { polish } = useLanguage();
   const [stats, setStats] = useState<Stats>(initialStats);
   const [device, setDevice] = useState<DeviceInfo>(fallbackDevice);
   const [online, setOnline] = useState<OnlineStatus | null>(null);
@@ -240,6 +239,7 @@ export function useSystemStats(): {
   }, [native]);
 
   // Separate from the one-second tick: an answer may take seconds, or never come.
+  // Asked again after a change of language, because the native side words the answer.
   useEffect(() => {
     if (!native) return;
     let cancelled = false;
@@ -260,7 +260,7 @@ export function useSystemStats(): {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [native]);
+  }, [native, polish]);
 
   useEffect(() => {
     const stamp = () =>

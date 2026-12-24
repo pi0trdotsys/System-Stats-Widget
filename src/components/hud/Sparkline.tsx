@@ -1,10 +1,10 @@
+import { useLanguage } from "@/lib/i18n";
+
 type Props = {
   data: number[];
   color?: string;
   height?: number;
   fill?: boolean;
-  /** Shown in place of the line while there aren't yet two samples to join. */
-  placeholder?: string;
 };
 
 /**
@@ -16,13 +16,8 @@ type Props = {
  * taken half a minute apart across process deaths would imply a resolution the
  * data doesn't have.
  */
-export function Sparkline({
-  data,
-  color = "#22c55e",
-  height = 24,
-  fill = true,
-  placeholder = "collecting…",
-}: Props) {
+export function Sparkline({ data, color = "#22c55e", height = 24, fill = true }: Props) {
+  const { t } = useLanguage();
   // One point is not a trend, and a single-point path renders as nothing at
   // all — say so instead of drawing an empty box. This is what the first
   // second on a real device looks like, since the simulated seed is discarded
@@ -33,7 +28,7 @@ export function Sparkline({
         className="flex items-center font-mono text-[10px] text-[var(--hud-text-700)]"
         style={{ height }}
       >
-        {placeholder}
+        {t("collecting")}
       </div>
     );
   }
