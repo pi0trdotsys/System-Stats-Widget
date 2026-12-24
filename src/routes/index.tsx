@@ -218,7 +218,7 @@ function Index() {
                     label="Data received today"
                   />
                 }
-                sub={online?.link ? `today · ${online.link}` : "today rx"}
+                sub={online?.downLine ?? "today rx"}
                 subColor={online?.connected === false ? "var(--hud-amber-text)" : undefined}
               />
 
@@ -287,7 +287,7 @@ function Index() {
 
         <p className="mt-3 px-1 font-mono text-[10px] leading-relaxed text-[var(--hud-text-700)]">
           Every value is a real Android reading. CPU load, GPU load and battery wear are absent
-          because the platform doesn&apos;t expose them to an unrooted app. Latency is the time it
+          because the platform doesn&apos;t expose them to an unrooted app. Ping is the time it
           takes to open a connection to Cloudflare; Android support comes from endoflife.date.
         </p>
 

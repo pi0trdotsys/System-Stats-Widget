@@ -60,14 +60,42 @@ class OnlineSourcesTest {
     }
 
     @Test fun labelsAreShortAndNeverInvented() {
-        assertEquals("24 ms", OnlineStatus(true, 24, null).linkLabel)
-        assertEquals("offline", OnlineStatus(false, 24, null).linkLabel)
-        assertNull(OnlineStatus(true, null, null).linkLabel)
+        assertEquals("ping 24ms", OnlineStatus(true, 24, null).downLine)
+        assertEquals("ping 1.8s", OnlineStatus(true, 1_840, null).downLine)
+        assertEquals("offline", OnlineStatus(false, 24, null).downLine)
+        assertNull(OnlineStatus(true, null, null).downLine)
         assertNull(OnlineStatus(true, 24, null).supportLabel)
         assertEquals("supported", OnlineStatus(false, null, AndroidSupport(true)).supportLabel)
-        assertEquals("no updates since 2026-02", OnlineStatus(true, 24, AndroidSupport(false, "2026-02-02")).supportLabel)
+        assertEquals("updates ended 2026-02", OnlineStatus(true, 24, AndroidSupport(false, "2026-02-02")).supportLabel)
         assertEquals("no updates", OnlineStatus(true, 24, AndroidSupport(false)).supportLabel)
     }
+
+    /** The widget cuts off what doesn't fit, and it would cut the warning: it comes last. */
+    @Test fun linesFitOnTheWidget() {
+        for (ms in listOf(1, 24, 184, 999, 1_000, 1_840, 2_000)) {
+            val line = checkNotNull(OnlineStatus(true, ms, null).downLine)
+            assertTrue(line, line.length <= 10)
+        }
+        val ended = OnlineStatus(true, null, AndroidSupport(false, "2026-02-02"))
+        for (version in listOf("7.1.2", "8.1.0", "9", "13")) {
+            val line = ended.osLine(device(version, "Tiramisu", 33))
+            assertTrue(line, line.length <= 35 && line.endsWith("updates ended 2026-02"))
+        }
+        val supported = OnlineStatus(true, null, AndroidSupport(true)).osLine(device("15", "Vanilla Ice Cream", 35))
+        assertEquals("Android 15 · API 35 · supported", supported)
+    }
+
+    private fun device(version: String, codename: String?, apiLevel: Int) = DeviceInfo(
+        osVersion = version,
+        osCodename = codename,
+        apiLevel = apiLevel,
+        deviceName = "Phone",
+        deviceModel = "PH-1",
+        socName = null,
+        socVendor = null,
+        cpuCores = 8,
+        cpuMaxMhz = null,
+    )
 
     private fun http(status: String, body: String) =
         "HTTP/1.1 $status\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"

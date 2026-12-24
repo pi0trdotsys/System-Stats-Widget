@@ -552,7 +552,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
 
             rv.setTextViewText(R.id.run_sub, if (stats.isCharging) "n/a charging" else "remaining")
             // The colour is set in both cases: launchers reuse the inflated view.
-            rv.setTextViewText(R.id.down_sub, online.linkLabel?.let { "today · $it" } ?: "today rx")
+            rv.setTextViewText(R.id.down_sub, online.downLine ?: "today rx")
             rv.setTextColor(R.id.down_sub, if (online.connected) p.dim else p.warnText)
 
             if (variant == Variant.MEDIUM) return

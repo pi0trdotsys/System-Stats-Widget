@@ -67,7 +67,7 @@ class SystemStatsPlugin : Plugin() {
                 call.resolve(
                     JSObject().apply {
                         put("connected", status.connected)
-                        put("link", status.linkLabel)
+                        put("downLine", status.downLine)
                         put("supported", status.support?.supported)
                         put("os", status.osLine(DeviceInfo.current()))
                     },

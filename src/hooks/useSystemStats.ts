@@ -56,8 +56,8 @@ export type DeviceInfo = {
  */
 export type OnlineStatus = {
   connected: boolean;
-  /** "24 ms", "offline", or missing until the first measurement. */
-  link?: string;
+  /** The line under today's download: "ping 24ms", "offline", or missing until the first measurement. */
+  downLine?: string;
   /** Missing while it isn't known whether this Android version is supported. */
   supported?: boolean;
   /** The whole `os` row. */

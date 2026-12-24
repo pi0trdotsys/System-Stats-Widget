@@ -6,7 +6,7 @@ The app shows the same descriptions before and after an update.
 
 - Updates from inside the app: System HUD finds a new version, lists everything that changed and installs it once you confirm.
 - An "Updates" section below the window: the installed version, a check on demand and the change history.
-- Network latency next to today's download, on the widget and in the app, and a clear `offline` without a connection.
+- Ping next to today's download, on the widget and in the app, and a clear `offline` without a connection.
 - The Android line says whether your version still gets security updates, and since when it doesn't.
 - Libraries updated, including a security fix.
 

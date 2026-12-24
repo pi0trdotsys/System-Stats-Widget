@@ -27,28 +27,39 @@ data class OnlineStatus(
     val latencyMs: Int?,
     val support: AndroidSupport?,
 ) {
-    /** "24 ms", "offline", or null when connected but not measured recently. */
-    val linkLabel: String?
-        get() = if (!connected) "offline" else latencyMs?.let { "$it ms" }
+    /**
+     * The line under today's download: "ping 24ms", "offline", or null when connected but not
+     * measured recently. On a small phone a tile of the widget has room for 10 characters.
+     */
+    val downLine: String?
+        get() = when {
+            !connected -> "offline"
+            latencyMs == null -> null
+            latencyMs < 1_000 -> "ping ${latencyMs}ms"
+            else -> String.format(Locale.US, "ping %.1fs", latencyMs / 1_000f)
+        }
 
-    /** "supported", "no updates since 2026-02", or null when unknown. */
+    /** "supported", "updates ended 2026-02", or null when unknown. */
     val supportLabel: String?
         get() = support?.let {
             when {
                 it.supported -> "supported"
-                it.endedOn != null -> "no updates since ${it.endedOn.take(7)}"
+                it.endedOn != null -> "updates ended ${it.endedOn.take(7)}"
                 else -> "no updates"
             }
         }
 
     /**
-     * The `os` row of the HUD. A version without updates drops the codename and the API
-     * level, so that the warning isn't the part a narrow widget cuts off.
+     * The `os` row of the HUD. The widget has room for about 35 characters there, so the
+     * codename gives way to the support, and for a version without updates so does the API level.
      */
-    fun osLine(device: DeviceInfo): String = when (support?.supported) {
-        null -> "${device.osLabel} · API ${device.apiLevel}"
-        true -> "${device.osLabel} · API ${device.apiLevel} · $supportLabel"
-        false -> "Android ${device.osVersion} · $supportLabel"
+    fun osLine(device: DeviceInfo): String {
+        val version = device.osVersion.split('.').take(2).joinToString(".")
+        return when (support?.supported) {
+            null -> "${device.osLabel} · API ${device.apiLevel}"
+            true -> "Android $version · API ${device.apiLevel} · $supportLabel"
+            false -> "Android $version · $supportLabel"
+        }
     }
 }
 
