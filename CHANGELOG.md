@@ -12,6 +12,7 @@ The app shows the same descriptions before and after an update.
 - The studio mark at the very bottom of the app.
 - The clock and icons in the status bar are white also when the phone is in light mode. They used to be black on black.
 - Libraries updated, including a security fix.
+- Once a day the app checks for a new version in the background and sends a notification with the changes and an "Update" button. The switch is in the "Updates" section.
 
 ## 1.2.0 (2026-09-21)
 
