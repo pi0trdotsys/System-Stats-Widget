@@ -49,7 +49,7 @@ The numbers in the pictures are samples. On your phone they are real, and the [h
 
 ### Update
 
-From version 1.3.0 on, the app takes new versions from this repository's [releases](https://github.com/pi0trdotsys/System-Stats-Widget/releases) itself. It looks for them when you open it, at most every 6 hours. Before installing, it checks that the file is exactly the one published here, is newer and is signed with the same key. You can also check by hand and read the history of changes under **Updates** at the bottom of the app.
+From version 1.3.0 on, the app takes new versions from this repository's [releases](https://github.com/pi0trdotsys/System-Stats-Widget/releases) itself. It looks for them when you open it, at most every 6 hours. About once a day it also checks in the background, even if you never open it, and sends one notification per version, with the list of changes and an **Update** button. A switch in the **Updates** section turns the notifications off. Before installing, it checks that the file is exactly the one published here, is newer and is signed with the same key. You can also check by hand and read the history of changes under **Updates** at the bottom of the app.
 
 Older versions cannot do this yet: take the next one from the release page yourself. Versions 1.0.0 and 1.1.0 were signed with a different key and have to be uninstalled first.
 
