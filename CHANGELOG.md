@@ -8,6 +8,9 @@ The app shows the same descriptions before and after an update.
 - An "Updates" section below the window: the installed version, a check on demand and the change history.
 - Ping next to today's download, on the widget and in the app, and a clear `offline` without a connection.
 - The Android line says whether your version still gets security updates, and since when it doesn't.
+- A new splash screen: the sight locks on and the radar sweeps. The NullPointer Studio logo is at the bottom (Android 12 and newer).
+- The studio mark at the very bottom of the app.
+- The clock and icons in the status bar are white also when the phone is in light mode. They used to be black on black.
 - Libraries updated, including a security fix.
 
 ## 1.2.0 (2026-09-21)
