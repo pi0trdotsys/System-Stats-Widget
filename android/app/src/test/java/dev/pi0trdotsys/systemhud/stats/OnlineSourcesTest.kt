@@ -8,6 +8,7 @@ import org.junit.Test
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
 /** Runs on an answer of endoflife.date saved on 2026-12-24 and on servers started by the test. */
@@ -46,6 +47,13 @@ class OnlineSourcesTest {
         var closed = ""
         withServer(null) { url -> closed = url }
         assertNull("nobody listens", OnlineSources.fetch(closed, timeoutMs = 300))
+    }
+
+    @Test fun requestSaysNothingAboutThePhone() {
+        val received = CopyOnWriteArrayList<String>()
+        withServer(http("200 OK", "[]"), received) { url -> assertEquals("[]", OnlineSources.fetch(url)) }
+        val agents = received.filter { it.startsWith("User-Agent:", ignoreCase = true) }
+        assertEquals(listOf("User-Agent: System-Stats-Widget"), agents)
     }
 
     @Test fun latencyIsMeasuredOnlyWhenTheServerAnswers() {
@@ -100,8 +108,15 @@ class OnlineSourcesTest {
     private fun http(status: String, body: String) =
         "HTTP/1.1 $status\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
 
-    /** A server that gives everyone the same [answer], or accepts and stays silent when it's null. */
-    private fun withServer(answer: String?, test: (url: String) -> Unit) {
+    /**
+     * A server that gives everyone the same [answer], or accepts and stays silent when it's null.
+     * The lines of the requests go to [received].
+     */
+    private fun withServer(
+        answer: String?,
+        received: MutableList<String> = CopyOnWriteArrayList(),
+        test: (url: String) -> Unit,
+    ) {
         val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
         thread(isDaemon = true) {
             try {
@@ -110,7 +125,11 @@ class OnlineSourcesTest {
                     if (answer == null) continue
                     socket.use {
                         val request = it.getInputStream().bufferedReader()
-                        while (!request.readLine().isNullOrEmpty()) Unit
+                        while (true) {
+                            val line = request.readLine()
+                            if (line.isNullOrEmpty()) break
+                            received += line
+                        }
                         it.getOutputStream().write(answer.toByteArray())
                     }
                 }

@@ -72,6 +72,9 @@ internal object OnlineSources {
 
     private const val ATTEMPTS = 3
 
+    /** Android's default header names the phone's model and system version. The server needs neither. */
+    private const val USER_AGENT = "System-Stats-Widget"
+
     /**
      * One network round trip: how long a TCP connection takes to open. Nothing is sent
      * over it. The best of three, because the first one may include waking up the radio.
@@ -101,6 +104,7 @@ internal object OnlineSources {
         try {
             connection.connectTimeout = timeoutMs
             connection.readTimeout = timeoutMs
+            connection.setRequestProperty("User-Agent", USER_AGENT)
             if (connection.responseCode == HttpURLConnection.HTTP_OK) {
                 connection.inputStream.bufferedReader().use { it.readText() }
             } else {
