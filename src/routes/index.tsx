@@ -219,6 +219,7 @@ function Index() {
                   />
                 }
                 sub={online?.link ? `today · ${online.link}` : "today rx"}
+                subColor={online?.connected === false ? "var(--hud-amber-text)" : undefined}
               />
 
               <StatCard
