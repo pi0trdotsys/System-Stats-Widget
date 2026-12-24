@@ -1,0 +1,40 @@
+# Changelog
+
+The app shows the same descriptions before and after an update.
+
+## 1.3.0 (2026-12-24)
+
+- Updates from inside the app: System HUD finds a new version, lists everything that changed and installs it once you confirm.
+- An "Updates" section below the window: the installed version, a check on demand and the change history.
+- Libraries updated, including a security fix.
+
+## 1.2.0 (2026-09-21)
+
+- The widget is a terminal window now: rounded panel, three traffic lights, `device_info.sh` in the title bar and the refresh button on the right. Below it: a prompt line with the last refresh time, then `os` / `dev` / `soc`, then the tiles.
+- CPU usage, GPU usage and battery health tiles are gone: an app without root cannot read them, so they had always shown made-up values. Real device details took their place: Android version, marketing name of the phone and the chip.
+- Every tile is laid out as label, value, meter and sub-line, with much larger numbers. Meters are ten separate cells that change colour with severity.
+- Four widget sizes instead of two, down to a strip one cell tall. On Android 12+ resizing switches the layout instantly.
+- Battery level has its own tile.
+- Runtime shows `--:--` instead of a misleading `00:00` when it cannot be estimated.
+- Voltage rests green instead of amber, because amber means a warning everywhere else.
+- Trend charts in the app drop the simulated values as soon as the first real reading arrives.
+- Fonts are bundled with the app instead of being downloaded from Google Fonts. The widget uses the system's monospace and condensed fonts, because the launcher does not load fonts from other apps.
+- The version number is now correct, so Android can tell the versions apart.
+- Signed with a different key than 1.0.0 and 1.1.0: those versions have to be uninstalled first.
+
+## 1.1.0 (2026-09-06)
+
+- RAM, storage, battery temperature, battery level, uptime and today's data use turn amber and then red as limits are crossed, the same way on the widget and in the app.
+- The app screen matches the widget: the same labels, daily download/upload totals instead of the current speed, and the real storage size.
+- The "Remaining" tile no longer says `DISCHARGING` while the phone is charging.
+- RAM and storage tiles show the real total capacity of the phone.
+- JetBrains Mono is bundled with the Android app.
+
+## 1.0.0 (2026-09-04)
+
+- First Android app with a native, resizable home-screen widget: RAM, storage, download and upload today, remaining battery time, voltage, charge, temperature and uptime.
+- Readings come from Android itself, with no simulated data on the phone.
+- Tiles turn amber and then red as limits are crossed, for example after three days without a restart.
+- Download and upload are counted from local midnight and survive a restart.
+- Two layouts: a compact 2×2 view and the full grid.
+- App icon based on the existing reticle logo.

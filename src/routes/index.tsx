@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AppUpdateCard, AppUpdateDialog } from "@/components/app-update";
 import { useSystemStats } from "@/hooks/useSystemStats";
 import { StatCard } from "@/components/hud/StatCard";
 import { SegmentMeter } from "@/components/hud/SegmentMeter";
@@ -287,6 +288,11 @@ function Index() {
           Every value is a real Android reading. CPU load, GPU load and battery wear are absent
           because the platform doesn&apos;t expose them to an unrooted app.
         </p>
+
+        <div className="mt-3">
+          <AppUpdateCard polish={false} />
+        </div>
+        <AppUpdateDialog polish={false} />
       </div>
     </main>
   );

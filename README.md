@@ -32,6 +32,7 @@
 - Daily download/upload totals accumulated since local midnight.
 - Only real readings on-device: no CPU/GPU/battery-health tiles that could never be measured without root.
 - Web version with simulated values for demo purposes (clearly a fallback).
+- Updates from inside the Android app: it finds a new version in this repository's releases on GitHub, lists everything that changed and installs it once you confirm. That is the app's only network request.
 
 ## Tech stack
 
