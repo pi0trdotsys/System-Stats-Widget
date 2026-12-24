@@ -105,7 +105,8 @@ function Index() {
 
   return (
     <main className="min-h-screen bg-black font-display text-[var(--hud-text-400)] selection:bg-[var(--hud-green)]/30">
-      <div className="mx-auto max-w-[480px] p-3 pb-8">
+      {/* The page asks for the whole screen (viewport-fit=cover), so it may lie under the system bars. */}
+      <div className="mx-auto max-w-[480px] px-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(2rem+env(safe-area-inset-bottom))]">
         <WindowFrame title="device_info.sh" action={<RefreshDot />}>
           <div className="flex flex-col gap-3 p-3">
             <DeviceIdentity device={device} online={online} syncedAt={syncedAt} />
