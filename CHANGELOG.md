@@ -13,6 +13,7 @@ The app shows the same descriptions before and after an update.
 - The clock and icons in the status bar are white also when the phone is in light mode. They used to be black on black.
 - The window starts below the clock and the status bar icons, so they no longer cover its top edge.
 - Libraries updated, including a security fix.
+- Once a day the app checks for a new version in the background and sends a notification with the changes and an "Update" button. The switch is in the "Updates" section.
 
 ## 1.2.0 (2026-09-21)
 

@@ -49,7 +49,7 @@ Liczby na zrzutach są przykładowe. Na Twoim telefonie są prawdziwe, a [tabela
 
 ### Aktualizacja
 
-Od wersji 1.3.0 aplikacja sama bierze nowe wersje z [wydań](https://github.com/pi0trdotsys/System-Stats-Widget/releases) tego repozytorium. Sprawdza je po otwarciu, najwyżej co 6 godzin. Przed instalacją upewnia się, że plik jest dokładnie tym, który tu opublikowano, jest nowszy i ma podpis tym samym kluczem. Możesz też sprawdzić ręcznie i przeczytać historię zmian w sekcji **Updates** na dole aplikacji.
+Od wersji 1.3.0 aplikacja sama bierze nowe wersje z [wydań](https://github.com/pi0trdotsys/System-Stats-Widget/releases) tego repozytorium. Sprawdza je po otwarciu, najwyżej co 6 godzin. Raz na dobę sprawdza też w tle, także gdy nikt jej nie otwiera, i wysyła jedno powiadomienie na wersję: z listą zmian i przyciskiem **Zaktualizuj**. Powiadomienia wyłączysz przełącznikiem w sekcji **Aktualizacje**. Przed instalacją upewnia się, że plik jest dokładnie tym, który tu opublikowano, jest nowszy i ma podpis tym samym kluczem. Możesz też sprawdzić ręcznie i przeczytać historię zmian w sekcji **Updates** na dole aplikacji.
 
 Starsze wersje jeszcze tego nie potrafią: następną pobierz ręcznie ze strony wydań. Wersje 1.0.0 i 1.1.0 były podpisane innym kluczem i trzeba je najpierw odinstalować.
 
