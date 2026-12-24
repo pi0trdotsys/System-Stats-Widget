@@ -1,4 +1,5 @@
 import type { DeviceInfo, OnlineStatus } from "@/hooks/useSystemStats";
+import { useLanguage } from "@/lib/i18n";
 
 type Props = {
   device: DeviceInfo;
@@ -37,8 +38,14 @@ function Row({ label, value, warn }: { label: string; value: string; warn?: bool
  * what makes it read as terminal output rather than as three more tiles.
  */
 export function DeviceIdentity({ device, online, syncedAt }: Props) {
-  const soc = [device.socLabel ?? "soc unknown", `${device.cpuCores}C`]
-    .concat(device.cpuMaxMhz ? [`${(device.cpuMaxMhz / 1000).toFixed(1)}GHz`] : [])
+  const { t, decimal } = useLanguage();
+  // The two names that stand for "no name"; every other one comes from the phone.
+  const names: Record<string, string> = {
+    "unknown device": t("deviceUnknown"),
+    "web preview": t("webPreview"),
+  };
+  const soc = [device.socLabel ?? t("socUnknown"), `${device.cpuCores}C`]
+    .concat(device.cpuMaxMhz ? [`${decimal((device.cpuMaxMhz / 1000).toFixed(1))}GHz`] : [])
     .join(" · ");
 
   return (
@@ -59,7 +66,7 @@ export function DeviceIdentity({ device, online, syncedAt }: Props) {
         value={online?.os ?? `${device.osLabel} · API ${device.apiLevel}`}
         warn={online?.supported === false}
       />
-      <Row label="dev" value={device.deviceName} />
+      <Row label="dev" value={names[device.deviceName] ?? device.deviceName} />
       <Row label="soc" value={soc} />
     </div>
   );

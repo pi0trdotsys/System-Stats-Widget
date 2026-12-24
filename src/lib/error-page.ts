@@ -1,9 +1,14 @@
-export function renderErrorPage(): string {
+import { isPolish, texts } from "./i18n";
+
+/** Plain HTML for when React itself has failed, in the first language the browser asks for. */
+export function renderErrorPage(acceptLanguage: string | null): string {
+  const polish = isPolish("system", (acceptLanguage ?? "").split(/[,;]/)[0].trim());
+  const t = texts[polish ? "pl" : "en"];
   return `<!doctype html>
-<html lang="en">
+<html lang="${polish ? "pl" : "en"}">
   <head>
     <meta charset="utf-8" />
-    <title>This page didn't load</title>
+    <title>${t.failed}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
@@ -18,11 +23,11 @@ export function renderErrorPage(): string {
   </head>
   <body>
     <div class="card">
-      <h1>This page didn't load</h1>
-      <p>Something went wrong on our end. You can try refreshing or head back home.</p>
+      <h1>${t.failed}</h1>
+      <p>${t.failedText}</p>
       <div class="actions">
-        <button class="primary" onclick="location.reload()">Try again</button>
-        <a class="secondary" href="/">Go home</a>
+        <button class="primary" onclick="location.reload()">${t.tryAgain}</button>
+        <a class="secondary" href="/">${t.goHome}</a>
       </div>
     </div>
   </body>

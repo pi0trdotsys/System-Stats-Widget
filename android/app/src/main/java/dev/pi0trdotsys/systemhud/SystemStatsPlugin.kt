@@ -8,6 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import dev.pi0trdotsys.systemhud.stats.DeviceInfo
 import dev.pi0trdotsys.systemhud.stats.OnlineStatusReader
 import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
+import dev.pi0trdotsys.systemhud.widget.SystemStatsWidgetProvider
 import java.util.concurrent.Executors
 
 /**
@@ -64,18 +65,42 @@ class SystemStatsPlugin : Plugin() {
         network.execute {
             try {
                 val status = online.refresh()
+                val polish = AppLanguage.polish(context)
                 call.resolve(
                     JSObject().apply {
                         put("connected", status.connected)
-                        put("downLine", status.downLine)
+                        put("downLine", status.downLine(polish))
                         put("supported", status.support?.supported)
-                        put("os", status.osLine(DeviceInfo.current()))
+                        put("os", status.osLine(DeviceInfo.current(), polish))
                     },
                 )
             } catch (e: Exception) {
                 call.reject("No online status", e)
             }
         }
+    }
+
+    /** The page shows its own words in this language, see src/lib/i18n.ts. */
+    @PluginMethod
+    fun getLanguage(call: PluginCall) {
+        call.resolve(language())
+    }
+
+    @PluginMethod
+    fun setLanguage(call: PluginCall) {
+        val choice = call.getString("choice")
+        if (choice != "pl" && choice != "en" && choice != AppLanguage.SYSTEM) {
+            call.reject("Unknown language")
+            return
+        }
+        AppLanguage.choose(context, choice)
+        SystemStatsWidgetProvider.refreshAll(context)
+        call.resolve(language())
+    }
+
+    private fun language() = JSObject().apply {
+        put("choice", AppLanguage.choice(context))
+        put("polish", AppLanguage.polish(context))
     }
 
     override fun handleOnDestroy() {

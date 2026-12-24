@@ -51,6 +51,9 @@ data class DeviceInfo(
         }
 
     companion object {
+        /** Stands for a missing name; the widget and the page show it in their own words. */
+        const val UNKNOWN = "unknown device"
+
         private val KNOWN_BRANDS = listOf("Snapdragon", "Dimensity", "Helio", "Tensor", "Exynos", "Kirin")
 
         @Volatile
@@ -111,7 +114,7 @@ data class DeviceInfo(
         private fun fallbackDeviceName(): String {
             val brand = (Build.MANUFACTURER.orEmpty().ifBlank { Build.BRAND.orEmpty() }).trim()
             val model = Build.MODEL.orEmpty().trim()
-            if (brand.isEmpty()) return model.ifEmpty { "unknown device" }
+            if (brand.isEmpty()) return model.ifEmpty { UNKNOWN }
             // Manufacturer strings are inconsistently cased ("Xiaomi", "samsung", "HUAWEI").
             val prettyBrand = brand.lowercase().replaceFirstChar { it.uppercase() }
             return if (model.startsWith(brand, ignoreCase = true)) model else "$prettyBrand $model"

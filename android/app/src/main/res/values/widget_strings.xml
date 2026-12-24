@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of the widget. A tile has room for about 10 characters under its number. -->
+<resources>
+    <string name="widget_label_ram">RAM</string>
+    <string name="widget_label_disk">Storage</string>
+    <string name="widget_label_temp">Temp</string>
+    <string name="widget_label_batt">Battery</string>
+    <string name="widget_label_run">Runtime</string>
+    <string name="widget_label_volt">Voltage</string>
+    <string name="widget_label_down">Down</string>
+    <string name="widget_label_up">Up</string>
+    <string name="widget_label_upt">Uptime</string>
+
+    <string name="widget_sub_temp">battery</string>
+    <string name="widget_sub_no_charge">charge n/a</string>
+    <string name="widget_sub_no_current">current n/a</string>
+    <string name="widget_sub_remaining">remaining</string>
+    <string name="widget_sub_no_runtime">n/a charging</string>
+    <string name="widget_sub_today_down">today rx</string>
+    <string name="widget_sub_today_up">today tx</string>
+    <string name="widget_sub_reboot_now">reboot now</string>
+    <string name="widget_sub_reboot_soon">reboot soon</string>
+
+    <string name="widget_badge_charging">Charging</string>
+    <string name="widget_badge_discharging">Discharging</string>
+
+    <string name="widget_soc_unknown">soc unknown</string>
+    <string name="widget_device_unknown">unknown device</string>
+</resources>

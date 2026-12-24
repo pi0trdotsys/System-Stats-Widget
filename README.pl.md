@@ -23,7 +23,7 @@ Większość monitorów systemu pokazuje liczbę. Ten pokazuje **nastrój**. Sys
 
 | Widżet | Aplikacja |
 | --- | --- |
-| <img src="docs/screenshots/android-widget.png" width="330" alt="Widżet na ekranie głównym: okno terminala z wersją Androida, modelem telefonu, układem i dziewięcioma kafelkami; dzisiejsze pobieranie jest bursztynowe"> | <img src="docs/screenshots/in-app-hud.png" width="330" alt="Aplikacja: to samo okno z dwoma wykresami pod kafelkami"> |
+| <img src="docs/screenshots/en/android-widget.png" width="330" alt="Widżet na ekranie głównym: okno terminala z wersją Androida, modelem telefonu, układem i dziewięcioma kafelkami; dzisiejsze pobieranie jest bursztynowe"> | <img src="docs/screenshots/pl/in-app-hud.png" width="330" alt="Aplikacja: to samo okno z dwoma wykresami pod kafelkami"> |
 
 Liczby na zrzutach są przykładowe. Na Twoim telefonie są prawdziwe, a [tabela uczciwości](#tabela-uczciwości) mówi, skąd pochodzi każda z nich.
 
@@ -34,9 +34,10 @@ Liczby na zrzutach są przykładowe. Na Twoim telefonie są prawdziwe, a [tabela
 - **Kolor tylko wtedy, gdy zasłużony**: kafelek robi się bursztynowy, a potem czerwony, przy tych samych progach w aplikacji i na widżecie.
 - **Cztery rozmiary widżetu**: od pełnego okna po pasek wysoki na jedno pole. Rozmiar zmieniasz przeciągnięciem.
 - **Dzisiejszy ruch w sieci**: pobieranie i wysyłanie liczone od północy. Restart nie kasuje licznika.
-- **Ping obok pobierania**: i zwykłe `offline`, gdy nie ma połączenia.
+- **Ping obok pobierania**: i zwykłe `brak sieci`, gdy nie ma połączenia.
 - **Aktualizacje bezpieczeństwa**: linia z Androidem mówi, czy Twoja wersja nadal je dostaje, a jeśli nie, to od kiedy.
 - **Tylko prawdziwe odczyty**: nie ma kafelka dla niczego, czego aplikacja nie zmierzy bez roota.
+- **Po polsku i po angielsku**: aplikacja i widżet mówią językiem telefonu albo tym, który wybierzesz w aplikacji.
 - **Aktualizacje z wnętrza aplikacji**: aplikacja znajduje nową wersję, wypisuje wszystkie zmiany i instaluje ją po Twoim potwierdzeniu.
 
 ## Jak zacząć
@@ -49,7 +50,7 @@ Liczby na zrzutach są przykładowe. Na Twoim telefonie są prawdziwe, a [tabela
 
 ### Aktualizacja
 
-Od wersji 1.3.0 aplikacja sama bierze nowe wersje z [wydań](https://github.com/pi0trdotsys/System-Stats-Widget/releases) tego repozytorium. Sprawdza je po otwarciu, najwyżej co 6 godzin. Raz na dobę sprawdza też w tle, także gdy nikt jej nie otwiera, i wysyła jedno powiadomienie na wersję: z listą zmian i przyciskiem **Zaktualizuj**. Powiadomienia wyłączysz przełącznikiem w sekcji **Aktualizacje**. Przed instalacją upewnia się, że plik jest dokładnie tym, który tu opublikowano, jest nowszy i ma podpis tym samym kluczem. Możesz też sprawdzić ręcznie i przeczytać historię zmian w sekcji **Updates** na dole aplikacji.
+Od wersji 1.3.0 aplikacja sama bierze nowe wersje z [wydań](https://github.com/pi0trdotsys/System-Stats-Widget/releases) tego repozytorium. Sprawdza je po otwarciu, najwyżej co 6 godzin. Raz na dobę sprawdza też w tle, także gdy nikt jej nie otwiera, i wysyła jedno powiadomienie na wersję: z listą zmian i przyciskiem **Zaktualizuj**. Powiadomienia wyłączysz przełącznikiem w sekcji **Aktualizacje**. Przed instalacją upewnia się, że plik jest dokładnie tym, który tu opublikowano, jest nowszy i ma podpis tym samym kluczem. Możesz też sprawdzić ręcznie i przeczytać historię zmian w sekcji **Aktualizacje** na dole aplikacji.
 
 Starsze wersje jeszcze tego nie potrafią: następną pobierz ręcznie ze strony wydań. Wersje 1.0.0 i 1.1.0 były podpisane innym kluczem i trzeba je najpierw odinstalować.
 
@@ -181,7 +182,7 @@ Aplikacja łączy się z internetem tylko w trzech sprawach:
 
 ## Dla deweloperów
 
-`bun run lint` sprawdza część web, a `./gradlew testDebugUnitTest lintDebug` w `android/` część natywną.
+`bun run lint` i `bun run test` sprawdzają część web, a `./gradlew testDebugUnitTest lintDebug` w `android/` część natywną.
 
 `RemoteViews` nie obsługuje `<include>`, więc cztery układy widżetu to około 4000 linii prawie identycznego XML-a. Nie edytuj ich ręcznie: zmień opis kafelka w [`tools/gen-widget-layouts.sh`](tools/gen-widget-layouts.sh), uruchom skrypt i zapisz wynik w repozytorium.
 

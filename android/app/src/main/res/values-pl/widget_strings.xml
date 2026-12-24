@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same words as in src/lib/i18n.ts, so that the widget and the app say the same. -->
+<resources>
+    <string name="widget_label_ram">RAM</string>
+    <string name="widget_label_disk">Pamięć</string>
+    <string name="widget_label_temp">Temp</string>
+    <string name="widget_label_batt">Bateria</string>
+    <string name="widget_label_run">Zostało</string>
+    <string name="widget_label_volt">Napięcie</string>
+    <string name="widget_label_down">Pobrane</string>
+    <string name="widget_label_up">Wysłane</string>
+    <string name="widget_label_upt">Działa</string>
+
+    <string name="widget_sub_temp">bateria</string>
+    <string name="widget_sub_no_charge">mAh: brak</string>
+    <string name="widget_sub_no_current">prąd: brak</string>
+    <string name="widget_sub_remaining">do zera</string>
+    <string name="widget_sub_no_runtime">nie dotyczy</string>
+    <string name="widget_sub_today_down">dziś rx</string>
+    <string name="widget_sub_today_up">dziś tx</string>
+    <string name="widget_sub_reboot_now">zrestartuj</string>
+    <string name="widget_sub_reboot_soon">restart?</string>
+
+    <string name="widget_badge_charging">Ładowanie</string>
+    <string name="widget_badge_discharging">Na baterii</string>
+
+    <string name="widget_soc_unknown">soc nieznany</string>
+    <string name="widget_device_unknown">nieznane urządzenie</string>
+</resources>

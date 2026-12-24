@@ -182,6 +182,7 @@ EOF
 EOF
     cat <<EOF | indent 4
 <TextView
+    android:id="@+id/${p}_label"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:ellipsize="end"
@@ -464,15 +465,15 @@ close_content() { printf '    </LinearLayout>\n'; }
 
 # ---- card specs -------------------------------------------------------------
 
-c_ram()  { set_card ram  "RAM"      "68"     "%"  widget_blue_text "10.8 / 16GB"    ""            1;    }
-c_disk() { set_card disk "Storage"  "74"     "%"  ""               "190 / 256GB"    ""            1;    }
-c_temp() { set_card temp "Temp"     "31.4"   "°C" ""               "battery"        ""            1;    }
-c_batt() { set_card batt "Battery"  "71"     "%"  ""               "4850 mAh"       ""            1;    }
-c_run()  { set_card run  "Runtime"  "04:12"  ""   ""               "remaining"      "DISCHARGING" 0.88; }
-c_volt() { set_card volt "Voltage"  "3.82"   "V"  ""               "412 mA"         ""            1;    }
-c_down() { set_card down "Down"     "1.24"   "GB" widget_blue_text "today rx"       ""            1;    }
-c_up()   { set_card up   "Up"       "184"    "MB" ""               "today tx"       ""            1;    }
-c_upt()  { set_card upt  "Uptime"   "2d 04h" ""   ""               "02:14:33"       ""            0.76; }
+c_ram()  { set_card ram  "@string/widget_label_ram" "68"     "%"  widget_blue_text "10.8 / 16GB"    ""            1;    }
+c_disk() { set_card disk "@string/widget_label_disk" "74"     "%"  ""               "190 / 256GB"    ""            1;    }
+c_temp() { set_card temp "@string/widget_label_temp" "31.4"   "°C" ""               "@string/widget_sub_temp"        ""            1;    }
+c_batt() { set_card batt "@string/widget_label_batt" "71"     "%"  ""               "4850 mAh"       ""            1;    }
+c_run()  { set_card run  "@string/widget_label_run" "04:12"  ""   ""               "@string/widget_sub_remaining"      "@string/widget_badge_discharging" 0.88; }
+c_volt() { set_card volt "@string/widget_label_volt" "3.82"   "V"  ""               "412 mA"         ""            1;    }
+c_down() { set_card down "@string/widget_label_down" "1.24"   "GB" widget_blue_text "@string/widget_sub_today_down"       ""            1;    }
+c_up()   { set_card up   "@string/widget_label_up" "184"    "MB" ""               "@string/widget_sub_today_up"       ""            1;    }
+c_upt()  { set_card upt  "@string/widget_label_upt" "2d 04h" ""   ""               "02:14:33"       ""            0.76; }
 
 row_os()  { shell_row "os"  widget_os_value     "Android 16 Baklava · API 36" "${1:-}"; }
 row_dev() { shell_row "dev" widget_device_value "POCO F8 Ultra"               "${1:-}"; }

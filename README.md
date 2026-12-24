@@ -23,7 +23,7 @@ Most system monitors show you a number. This one shows you a **mood**. System HU
 
 | Widget | App |
 | --- | --- |
-| <img src="docs/screenshots/android-widget.png" width="330" alt="Home-screen widget: a terminal window with the Android version, phone model, chip and nine tiles; today's download is amber"> | <img src="docs/screenshots/in-app-hud.png" width="330" alt="The app: the same window with two trend charts below the tiles"> |
+| <img src="docs/screenshots/en/android-widget.png" width="330" alt="Home-screen widget: a terminal window with the Android version, phone model, chip and nine tiles; today's download is amber"> | <img src="docs/screenshots/en/in-app-hud.png" width="330" alt="The app: the same window with two trend charts below the tiles"> |
 
 The numbers in the pictures are samples. On your phone they are real, and the [honesty table](#the-honesty-table) says where each one comes from.
 
@@ -37,6 +37,7 @@ The numbers in the pictures are samples. On your phone they are real, and the [h
 - **Ping next to the download**: and a plain `offline` when there is no connection.
 - **Security updates**: the Android line says whether your version still gets them, and since when it doesn't.
 - **Only real readings**: no tile for anything an app cannot measure without root.
+- **Polish and English**: the app and the widget follow the language of the phone, or the one you choose in the app.
 - **Updates from inside the app**: it finds a new version, lists everything that changed and installs it once you confirm.
 
 ## Getting started
@@ -181,7 +182,7 @@ Nothing about the phone is sent anywhere. Without a connection everything else w
 
 ## Development
 
-`bun run lint` checks the web part, `./gradlew testDebugUnitTest lintDebug` in `android/` the native one.
+`bun run lint` and `bun run test` check the web part, `./gradlew testDebugUnitTest lintDebug` in `android/` the native one.
 
 `RemoteViews` cannot use `<include>`, so the four widget layouts are about 4,000 lines of nearly identical XML. Do not edit them by hand: change the description of a tile in [`tools/gen-widget-layouts.sh`](tools/gen-widget-layouts.sh), run it and commit the result.
 

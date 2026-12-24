@@ -14,6 +14,7 @@ The app shows the same descriptions before and after an update.
 - The window starts below the clock and the status bar icons, so they no longer cover its top edge.
 - Libraries updated, including a security fix.
 - Once a day the app checks for a new version in the background and sends a notification with the changes and an "Update" button. The switch is in the "Updates" section.
+- The app and the widget speak Polish too. They follow the language of the phone, and a "Language" section in the app lets you choose another one.
 
 ## 1.2.0 (2026-09-21)
 

@@ -11,6 +11,7 @@ import android.os.Build
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
+import dev.pi0trdotsys.systemhud.AppLanguage
 import dev.pi0trdotsys.systemhud.MainActivity
 import dev.pi0trdotsys.systemhud.R
 import dev.pi0trdotsys.systemhud.stats.DeviceInfo
@@ -82,10 +83,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
                     SystemStatsWorker.runNow(context)
                 }
             }
-            ACTION_TICK -> {
-                val appWidgetManager = AppWidgetManager.getInstance(context)
-                allWidgetIds(context).forEach { id -> refreshWidget(context, appWidgetManager, id) }
-            }
+            ACTION_TICK, Intent.ACTION_LOCALE_CHANGED -> refreshAll(context)
         }
     }
 
@@ -169,6 +167,11 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
 
         fun allWidgetIds(context: Context): IntArray =
             AppWidgetManager.getInstance(context).getAppWidgetIds(componentName(context))
+
+        fun refreshAll(context: Context) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            allWidgetIds(context).forEach { id -> refreshWidget(context, appWidgetManager, id) }
+        }
 
         fun refreshWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int) {
             bgExecutor.execute {
@@ -386,11 +389,11 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             if (unitId != null) setTextColor(unitId, p.accentColor(severity, okUnitColor))
         }
 
-        private fun formatBytes(bytes: Long): Pair<String, String> {
+        private fun formatBytes(bytes: Long, locale: Locale): Pair<String, String> {
             return if (bytes >= GB) {
-                String.format(Locale.US, "%.2f", bytes / GB) to "GB"
+                String.format(locale, "%.2f", bytes / GB) to "GB"
             } else {
-                String.format(Locale.US, "%.0f", bytes / MB) to "MB"
+                String.format(locale, "%.0f", bytes / MB) to "MB"
             }
         }
 
@@ -415,9 +418,13 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val rv = RemoteViews(context.packageName, variant.layout)
             val p = palette(context)
+            val words = AppLanguage.localized(context)
+            val polish = AppLanguage.polish(context)
+            val locale = AppLanguage.locale(polish)
 
+            bindLabels(rv, words, variant)
             bindIntents(context, rv, variant, appWidgetId)
-            if (variant.hasIdentity) bindIdentity(rv, p, variant, device, online)
+            if (variant.hasIdentity) bindIdentity(rv, p, variant, device, online, words, polish)
 
             // --- tiles present in every variant ---
 
@@ -438,13 +445,13 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
 
             // NANO stops here: it has no sub-lines and no further tiles.
             if (variant == Variant.NANO) return rv
-            bindSubLines(rv, p, variant, stats, online)
+            bindSubLines(rv, p, variant, stats, online, words, polish)
 
             // --- tiles from COMPACT up ---
 
             val temp = stats.batteryTempC
             val tempSeverity = severityForTemp(temp)
-            rv.setTextViewText(R.id.temp_num, temp?.let { String.format(Locale.US, "%.1f", it) } ?: "--")
+            rv.setTextViewText(R.id.temp_num, temp?.let { String.format(locale, "%.1f", it) } ?: "--")
             // Scaled over 0..60 °C rather than 0..100: a phone that reaches 60 is
             // already well past the crit threshold, so a 0..100 meter would spend
             // its whole life in the bottom third.
@@ -456,7 +463,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             // --- tiles from MEDIUM up ---
 
             rv.setTextViewText(R.id.run_num, runtimeLabel(stats))
-            rv.setTextViewText(R.id.run_badge, if (stats.isCharging) "CHARGING" else "DISCHARGING")
+            rv.setTextViewText(R.id.run_badge, words.getString(if (stats.isCharging) R.string.widget_badge_charging else R.string.widget_badge_discharging))
             rv.setInt(
                 R.id.run_badge,
                 "setBackgroundResource",
@@ -468,7 +475,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             )
             rv.paintCard(p, R.id.card_run, R.id.run_num, null, batterySeverity)
 
-            val (downNum, downUnit) = formatBytes(stats.netDownTodayBytes)
+            val (downNum, downUnit) = formatBytes(stats.netDownTodayBytes, locale)
             val downSeverity = severityForBytesToday(
                 stats.netDownTodayBytes,
                 warnAtBytes = (1.0 * GB).toLong(),
@@ -485,7 +492,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
 
             val voltage = stats.batteryVoltageV
             val voltageSeverity = severityForVoltage(voltage)
-            rv.setTextViewText(R.id.volt_num, voltage?.let { String.format(Locale.US, "%.2f", it) } ?: "--")
+            rv.setTextViewText(R.id.volt_num, voltage?.let { String.format(locale, "%.2f", it) } ?: "--")
             rv.setMeter(
                 p,
                 "volt",
@@ -494,7 +501,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             )
             rv.paintCard(p, R.id.card_volt, R.id.volt_num, R.id.volt_unit, voltageSeverity)
 
-            val (upNum, upUnit) = formatBytes(stats.netUpTodayBytes)
+            val (upNum, upUnit) = formatBytes(stats.netUpTodayBytes, locale)
             val upSeverity = severityForBytesToday(
                 stats.netUpTodayBytes,
                 warnAtBytes = (200.0 * MB).toLong(),
@@ -516,6 +523,32 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
         }
 
         /**
+         * The words that never change with the readings. The layouts name the same resources, but the launcher
+         * resolves those in the phone's language, so a language chosen in the app has to be set from here.
+         */
+        private fun bindLabels(rv: RemoteViews, words: Context, variant: Variant) {
+            val labels = buildMap {
+                put(R.id.ram_label, R.string.widget_label_ram)
+                put(R.id.disk_label, R.string.widget_label_disk)
+                put(R.id.batt_label, R.string.widget_label_batt)
+                if (variant != Variant.NANO) put(R.id.temp_label, R.string.widget_label_temp)
+                if (variant == Variant.MEDIUM || variant == Variant.FULL) {
+                    put(R.id.run_label, R.string.widget_label_run)
+                    put(R.id.down_label, R.string.widget_label_down)
+                }
+                if (variant == Variant.FULL) {
+                    put(R.id.volt_label, R.string.widget_label_volt)
+                    put(R.id.up_label, R.string.widget_label_up)
+                    put(R.id.upt_label, R.string.widget_label_upt)
+                }
+            }
+            labels.forEach { (id, text) -> rv.setTextViewText(id, words.getString(text)) }
+            if (variant.hasChrome) {
+                rv.setContentDescription(R.id.widget_refresh_btn, words.getString(R.string.widget_refresh_label))
+            }
+        }
+
+        /**
          * Sub-lines under each value. Split out because NANO has no room for
          * them, and because a couple of them say something different depending
          * on severity (uptime turns into a nudge to restart).
@@ -526,10 +559,13 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             variant: Variant,
             stats: SystemStats,
             online: OnlineStatus,
+            words: Context,
+            polish: Boolean,
         ) {
+            val locale = AppLanguage.locale(polish)
             rv.setTextViewText(
                 R.id.ram_sub,
-                String.format(Locale.US, "%.1f / %.0fGB", stats.ramUsedGb, stats.ramTotalGb),
+                String.format(locale, "%.1f / %.0fGB", stats.ramUsedGb, stats.ramTotalGb),
             )
             rv.setTextViewText(
                 R.id.disk_sub,
@@ -542,26 +578,31 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             )
             // Android's only app-readable hardware temperature is the battery
             // sensor, so the tile says which sensor it is rather than implying SoC.
-            rv.setTextViewText(R.id.temp_sub, "battery")
+            rv.setTextViewText(R.id.temp_sub, words.getString(R.string.widget_sub_temp))
             rv.setTextViewText(
                 R.id.batt_sub,
-                stats.batteryChargeCounterMah?.let { String.format(Locale.US, "%.0f mAh", it) } ?: "charge n/a",
+                stats.batteryChargeCounterMah?.let { String.format(Locale.US, "%.0f mAh", it) }
+                    ?: words.getString(R.string.widget_sub_no_charge),
             )
 
             if (variant == Variant.COMPACT) return
 
-            rv.setTextViewText(R.id.run_sub, if (stats.isCharging) "n/a charging" else "remaining")
+            rv.setTextViewText(
+                R.id.run_sub,
+                words.getString(if (stats.isCharging) R.string.widget_sub_no_runtime else R.string.widget_sub_remaining),
+            )
             // The colour is set in both cases: launchers reuse the inflated view.
-            rv.setTextViewText(R.id.down_sub, online.downLine ?: "today rx")
+            rv.setTextViewText(R.id.down_sub, online.downLine(polish) ?: words.getString(R.string.widget_sub_today_down))
             rv.setTextColor(R.id.down_sub, if (online.connected) p.dim else p.warnText)
 
             if (variant == Variant.MEDIUM) return
 
             rv.setTextViewText(
                 R.id.volt_sub,
-                stats.batteryCurrentMa?.let { String.format(Locale.US, "%.0f mA", it) } ?: "current n/a",
+                stats.batteryCurrentMa?.let { String.format(Locale.US, "%.0f mA", it) }
+                    ?: words.getString(R.string.widget_sub_no_current),
             )
-            rv.setTextViewText(R.id.up_sub, "today tx")
+            rv.setTextViewText(R.id.up_sub, words.getString(R.string.widget_sub_today_up))
 
             val hours = (stats.uptimeSec % 86400) / 3600
             val minutes = (stats.uptimeSec % 3600) / 60
@@ -570,8 +611,8 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             rv.setTextViewText(
                 R.id.upt_sub,
                 when (uptimeSeverity) {
-                    Severity.CRIT -> "reboot now"
-                    Severity.WARN -> "reboot soon"
+                    Severity.CRIT -> words.getString(R.string.widget_sub_reboot_now)
+                    Severity.WARN -> words.getString(R.string.widget_sub_reboot_soon)
                     Severity.OK -> String.format(Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
                 },
             )
@@ -585,14 +626,19 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             variant: Variant,
             device: DeviceInfo,
             online: OnlineStatus,
+            words: Context,
+            polish: Boolean,
         ) {
-            rv.setTextViewText(R.id.widget_device_value, device.deviceName)
+            rv.setTextViewText(
+                R.id.widget_device_value,
+                if (device.deviceName == DeviceInfo.UNKNOWN) words.getString(R.string.widget_device_unknown) else device.deviceName,
+            )
 
             if (variant == Variant.COMPACT) return
 
-            rv.setTextViewText(R.id.widget_os_value, online.osLine(device))
+            rv.setTextViewText(R.id.widget_os_value, online.osLine(device, polish))
             rv.setTextColor(R.id.widget_os_value, if (online.support?.supported == false) p.warnText else p.soft)
-            rv.setTextViewText(R.id.widget_soc_value, socLine(device))
+            rv.setTextViewText(R.id.widget_soc_value, socLine(device, words, AppLanguage.locale(polish)))
 
             if (variant.hasPromptLine) {
                 rv.setTextViewText(R.id.widget_synced_at, clock.format(Date()))
@@ -604,9 +650,9 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
          * characters, and the peak clock joins it when cpufreq is readable (it
          * often isn't; see DeviceInfo).
          */
-        private fun socLine(device: DeviceInfo): String {
-            val soc = device.socLabel ?: "soc unknown"
-            val peakClock = device.cpuMaxMhz?.let { String.format(Locale.US, " %.1fGHz", it / 1000.0) } ?: ""
+        private fun socLine(device: DeviceInfo, words: Context, locale: Locale): String {
+            val soc = device.socLabel ?: words.getString(R.string.widget_soc_unknown)
+            val peakClock = device.cpuMaxMhz?.let { String.format(locale, " %.1fGHz", it / 1000.0) } ?: ""
             return "$soc · ${device.cpuCores}C$peakClock"
         }
 
