@@ -8,9 +8,10 @@ import android.os.SystemClock
 
 /**
  * Repeating AlarmManager tick (~30s) that pushes a fresh RemoteViews read to
- * every placed widget. All SystemStatsCollector reads are local syscalls (no
- * network), so unlike a weather widget's blink-only tick, this one can afford
- * to redo the *entire* stat read on every fire and still stay cheap.
+ * every placed widget. All reads on a tick are local (latency and Android support
+ * come from SystemStatsWorker's last run), so unlike a weather widget's blink-only
+ * tick, this one can afford to redo the *entire* stat read on every fire and still
+ * stay cheap.
  *
  * AlarmManager alarms are cleared by the system on every reboot (unlike
  * WorkManager's periodic work) and must be re-armed explicitly — see BootReceiver.

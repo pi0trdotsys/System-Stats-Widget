@@ -6,7 +6,9 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import dev.pi0trdotsys.systemhud.stats.DeviceInfo
+import dev.pi0trdotsys.systemhud.stats.OnlineStatusReader
 import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
+import java.util.concurrent.Executors
 
 /**
  * Lets the in-app (WebView) HUD screen show the exact same real numbers as the
@@ -18,6 +20,10 @@ import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
 class SystemStatsPlugin : Plugin() {
 
     private val collector by lazy { SystemStatsCollector(context.applicationContext) }
+    private val online by lazy { OnlineStatusReader(context) }
+
+    /** Waiting for a server must not hold up getStats, which shares Capacitor's own thread. */
+    private val network = Executors.newSingleThreadExecutor()
 
     override fun load() {
         // Discard the very first sample: network throughput needs two
@@ -50,6 +56,30 @@ class SystemStatsPlugin : Plugin() {
             put("uptimeSec", stats.uptimeSec)
         }
         call.resolve(result)
+    }
+
+    /** Measures latency and, once a day, asks whether this Android version is still supported. */
+    @PluginMethod
+    fun getOnlineStatus(call: PluginCall) {
+        network.execute {
+            try {
+                val status = online.refresh()
+                call.resolve(
+                    JSObject().apply {
+                        put("connected", status.connected)
+                        put("link", status.linkLabel)
+                        put("supported", status.support?.supported)
+                        put("os", status.osLine(DeviceInfo.current()))
+                    },
+                )
+            } catch (e: Exception) {
+                call.reject("No online status", e)
+            }
+        }
+    }
+
+    override fun handleOnDestroy() {
+        network.shutdownNow()
     }
 
     /**

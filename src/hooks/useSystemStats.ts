@@ -49,7 +49,25 @@ export type DeviceInfo = {
   cpuMaxMhz: number | null;
 };
 
+/**
+ * The two readings that need the network, worded on the native side so that the
+ * widget and this screen always say the same. Optional: without them the HUD
+ * shows what it showed before.
+ */
+export type OnlineStatus = {
+  connected: boolean;
+  /** "24 ms", "offline", or missing until the first measurement. */
+  link?: string;
+  /** Missing while it isn't known whether this Android version is supported. */
+  supported?: boolean;
+  /** The whole `os` row. */
+  os: string;
+};
+
 const HIST = 24;
+
+/** How often latency is measured while the screen is open. */
+const ONLINE_EVERY_MS = 10_000;
 
 // Shape returned by the native plugin (android/.../SystemStatsPlugin.kt) — every
 // field is a real Android API reading. Nullable fields are cases where the OEM
@@ -76,6 +94,7 @@ interface NativeSystemStats {
 interface SystemStatsPlugin {
   getStats(): Promise<NativeSystemStats>;
   getDeviceInfo(): Promise<DeviceInfo>;
+  getOnlineStatus(): Promise<OnlineStatus>;
 }
 
 // Native plugin. Absent on web/PWA — calls throw there, caught below, which
@@ -191,11 +210,17 @@ function mapNativeToStats(n: NativeSystemStats, prev: Stats): Stats {
   };
 }
 
-export function useSystemStats(): { stats: Stats; device: DeviceInfo; syncedAt: string } {
+export function useSystemStats(): {
+  stats: Stats;
+  device: DeviceInfo;
+  online: OnlineStatus | null;
+  syncedAt: string;
+} {
   const startRef = useRef<number>(Date.now());
   const native = isNative();
   const [stats, setStats] = useState<Stats>(initialStats);
   const [device, setDevice] = useState<DeviceInfo>(fallbackDevice);
+  const [online, setOnline] = useState<OnlineStatus | null>(null);
   const [syncedAt, setSyncedAt] = useState<string>("--:--:--");
 
   // Identity is static, so it's read once on mount rather than every tick.
@@ -211,6 +236,29 @@ export function useSystemStats(): { stats: Stats; device: DeviceInfo; syncedAt: 
       });
     return () => {
       cancelled = true;
+    };
+  }, [native]);
+
+  // Separate from the one-second tick: an answer may take seconds, or never come.
+  useEffect(() => {
+    if (!native) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const measure = async () => {
+      if (!document.hidden) {
+        try {
+          const status = await SystemStatsNative.getOnlineStatus();
+          if (!cancelled) setOnline(status);
+        } catch {
+          // Plugin missing: the HUD stays as it was without these readings.
+        }
+      }
+      if (!cancelled) timer = setTimeout(measure, ONLINE_EVERY_MS);
+    };
+    void measure();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
   }, [native]);
 
@@ -280,5 +328,5 @@ export function useSystemStats(): { stats: Stats; device: DeviceInfo; syncedAt: 
     return () => clearInterval(id);
   }, [native]);
 
-  return { stats, device, syncedAt };
+  return { stats, device, online, syncedAt };
 }

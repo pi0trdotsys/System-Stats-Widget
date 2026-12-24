@@ -67,7 +67,7 @@ function RefreshDot() {
 }
 
 function Index() {
-  const { stats: s, device, syncedAt } = useSystemStats();
+  const { stats: s, device, online, syncedAt } = useSystemStats();
 
   // Same thresholds as the widget (SystemStatsWidgetProvider.kt), so a tile
   // means the same thing whether you're looking at the app or the widget.
@@ -108,7 +108,7 @@ function Index() {
       <div className="mx-auto max-w-[480px] p-3 pb-8">
         <WindowFrame title="device_info.sh" action={<RefreshDot />}>
           <div className="flex flex-col gap-3 p-3">
-            <DeviceIdentity device={device} syncedAt={syncedAt} />
+            <DeviceIdentity device={device} online={online} syncedAt={syncedAt} />
 
             <div className="h-px bg-[var(--hud-card-border)]" />
 
@@ -218,7 +218,7 @@ function Index() {
                     label="Data received today"
                   />
                 }
-                sub="today rx"
+                sub={online?.link ? `today · ${online.link}` : "today rx"}
               />
 
               <StatCard
@@ -286,7 +286,8 @@ function Index() {
 
         <p className="mt-3 px-1 font-mono text-[10px] leading-relaxed text-[var(--hud-text-700)]">
           Every value is a real Android reading. CPU load, GPU load and battery wear are absent
-          because the platform doesn&apos;t expose them to an unrooted app.
+          because the platform doesn&apos;t expose them to an unrooted app. Latency is the time it
+          takes to open a connection to Cloudflare; Android support comes from endoflife.date.
         </p>
 
         <div className="mt-3">
