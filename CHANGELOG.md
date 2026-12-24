@@ -11,6 +11,7 @@ The app shows the same descriptions before and after an update.
 - A new splash screen: the sight locks on and the radar sweeps. The NullPointer Studio logo is at the bottom (Android 12 and newer).
 - The studio mark at the very bottom of the app.
 - The clock and icons in the status bar are white also when the phone is in light mode. They used to be black on black.
+- The window starts below the clock and the status bar icons, so they no longer cover its top edge.
 - Libraries updated, including a security fix.
 
 ## 1.2.0 (2026-09-21)
