@@ -8,8 +8,7 @@ const config: CapacitorConfig = {
   backgroundColor: "#050505",
   plugins: {
     // The app is always dark, so the clock and icons stay white also when the phone is in light mode.
-    // The page has `viewport-fit=cover`. Capacitor knows it from the start, so the logo on the splash screen does not jump.
-    SystemBars: { style: "DARK", initialViewportFitValueHint: "cover" },
+    SystemBars: { style: "DARK" },
   },
 };
 
