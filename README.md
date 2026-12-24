@@ -30,9 +30,12 @@
 - Quiet by default; a tile turns amber, then red, when a soft or hard threshold is crossed (same severity logic in the app and the widget).
 - Resizable native home-screen widget with four layouts (4×5 and up, ~4×3 to 4×4, ~2×2 to 3×2, and 1 cell tall).
 - Daily download/upload totals accumulated since local midnight.
+- Ping next to today's download, and `offline` when there is no connection.
+- Whether the installed Android version still gets security updates, and since when it doesn't.
 - Only real readings on-device: no CPU/GPU/battery-health tiles that could never be measured without root.
 - Web version with simulated values for demo purposes (clearly a fallback).
-- Updates from inside the Android app: it finds a new version in this repository's releases on GitHub, lists everything that changed and installs it once you confirm. That is the app's only network request.
+- Updates from inside the Android app: it finds a new version in this repository's releases on GitHub, lists everything that changed and installs it once you confirm.
+- Goes online for three things only: new versions on GitHub, ping (an empty connection to Cloudflare's `1.1.1.1`) and, once a day, the list of supported Android versions from [endoflife.date](https://endoflife.date/android). It is compared on the phone; nothing about the phone is sent. Without a connection everything else works as before.
 
 ## Tech stack
 

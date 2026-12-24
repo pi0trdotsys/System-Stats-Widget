@@ -14,6 +14,8 @@ import android.widget.RemoteViews
 import dev.pi0trdotsys.systemhud.MainActivity
 import dev.pi0trdotsys.systemhud.R
 import dev.pi0trdotsys.systemhud.stats.DeviceInfo
+import dev.pi0trdotsys.systemhud.stats.OnlineStatus
+import dev.pi0trdotsys.systemhud.stats.OnlineStatusReader
 import dev.pi0trdotsys.systemhud.stats.SystemStats
 import dev.pi0trdotsys.systemhud.stats.SystemStatsCollector
 import java.text.SimpleDateFormat
@@ -50,7 +52,9 @@ import java.util.concurrent.Executors
  * Self-driven, since updatePeriodMillis=0 in the widget-info xml:
  * SystemStatsWorker gives a WorkManager-floor 15-minute baseline that survives
  * process death, and TickAlarm gives a ~30s cadence, which is affordable
- * because every stat here is a cheap local syscall.
+ * because every stat here is a cheap local syscall. The two readings that need
+ * the network (OnlineStatus.kt) are measured only by the worker and after a tap
+ * on the refresh button; ticks show the last known answer.
  */
 class SystemStatsWidgetProvider : AppWidgetProvider() {
 
@@ -75,6 +79,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
                 val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                 if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                     refreshWidget(context, AppWidgetManager.getInstance(context), id)
+                    SystemStatsWorker.runNow(context)
                 }
             }
             ACTION_TICK -> {
@@ -215,6 +220,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
         ): RemoteViews {
             val stats = HolderCollector.instance(context).collect()
             val device = DeviceInfo.current()
+            val online = OnlineStatusReader(context).current()
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
 
             // Android 12+: hand the launcher one layout per size it reports, and
@@ -229,7 +235,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
                     return RemoteViews(
                         sizes.associateWith { size ->
                             val variant = variantFor(size.width.toInt(), size.height.toInt())
-                            bind(context, variant, stats, device, appWidgetId)
+                            bind(context, variant, stats, device, online, appWidgetId)
                         },
                     )
                 }
@@ -239,7 +245,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             // chosen from the min-size the options bundle does carry.
             val widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 300)
-            return bind(context, variantFor(widthDp, heightDp), stats, device, appWidgetId)
+            return bind(context, variantFor(widthDp, heightDp), stats, device, online, appWidgetId)
         }
 
         // ---- severity thresholds (real data only — see SystemStats.kt) ----
@@ -404,13 +410,14 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             variant: Variant,
             stats: SystemStats,
             device: DeviceInfo,
+            online: OnlineStatus,
             appWidgetId: Int,
         ): RemoteViews {
             val rv = RemoteViews(context.packageName, variant.layout)
             val p = palette(context)
 
             bindIntents(context, rv, variant, appWidgetId)
-            if (variant.hasIdentity) bindIdentity(rv, variant, device)
+            if (variant.hasIdentity) bindIdentity(rv, p, variant, device, online)
 
             // --- tiles present in every variant ---
 
@@ -431,7 +438,7 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
 
             // NANO stops here: it has no sub-lines and no further tiles.
             if (variant == Variant.NANO) return rv
-            bindSubLines(rv, p, variant, stats)
+            bindSubLines(rv, p, variant, stats, online)
 
             // --- tiles from COMPACT up ---
 
@@ -513,7 +520,13 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
          * them, and because a couple of them say something different depending
          * on severity (uptime turns into a nudge to restart).
          */
-        private fun bindSubLines(rv: RemoteViews, p: Palette, variant: Variant, stats: SystemStats) {
+        private fun bindSubLines(
+            rv: RemoteViews,
+            p: Palette,
+            variant: Variant,
+            stats: SystemStats,
+            online: OnlineStatus,
+        ) {
             rv.setTextViewText(
                 R.id.ram_sub,
                 String.format(Locale.US, "%.1f / %.0fGB", stats.ramUsedGb, stats.ramTotalGb),
@@ -538,7 +551,9 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
             if (variant == Variant.COMPACT) return
 
             rv.setTextViewText(R.id.run_sub, if (stats.isCharging) "n/a charging" else "remaining")
-            rv.setTextViewText(R.id.down_sub, "today rx")
+            // The colour is set in both cases: launchers reuse the inflated view.
+            rv.setTextViewText(R.id.down_sub, online.downLine ?: "today rx")
+            rv.setTextColor(R.id.down_sub, if (online.connected) p.dim else p.warnText)
 
             if (variant == Variant.MEDIUM) return
 
@@ -564,12 +579,19 @@ class SystemStatsWidgetProvider : AppWidgetProvider() {
         }
 
         /** The `device_info.sh` output rows, plus the prompt line's clock. */
-        private fun bindIdentity(rv: RemoteViews, variant: Variant, device: DeviceInfo) {
+        private fun bindIdentity(
+            rv: RemoteViews,
+            p: Palette,
+            variant: Variant,
+            device: DeviceInfo,
+            online: OnlineStatus,
+        ) {
             rv.setTextViewText(R.id.widget_device_value, device.deviceName)
 
             if (variant == Variant.COMPACT) return
 
-            rv.setTextViewText(R.id.widget_os_value, "${device.osLabel} · API ${device.apiLevel}")
+            rv.setTextViewText(R.id.widget_os_value, online.osLine(device))
+            rv.setTextColor(R.id.widget_os_value, if (online.support?.supported == false) p.warnText else p.soft)
             rv.setTextViewText(R.id.widget_soc_value, socLine(device))
 
             if (variant.hasPromptLine) {
@@ -655,6 +677,7 @@ private class Palette(private val context: Context) {
     private fun color(id: Int) = context.getColor(id)
 
     val text = color(R.color.widget_text_100)
+    val soft = color(R.color.widget_text_300)
     val muted = color(R.color.widget_text_500)
     val dim = color(R.color.widget_text_600)
     val track = color(R.color.widget_track)

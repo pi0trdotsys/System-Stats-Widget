@@ -1,18 +1,22 @@
-import type { DeviceInfo } from "@/hooks/useSystemStats";
+import type { DeviceInfo, OnlineStatus } from "@/hooks/useSystemStats";
 
 type Props = {
   device: DeviceInfo;
+  /** Adds whether this Android version is still supported, once that's known. */
+  online?: OnlineStatus | null;
   /** Last-refresh clock, right-aligned on the prompt line. */
   syncedAt?: string;
 };
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
     <div className="flex items-baseline gap-2">
       <span className="w-8 shrink-0 font-display text-[10px] font-semibold uppercase tracking-[0.05em] text-[var(--hud-text-700)]">
         {label}
       </span>
-      <span className="truncate font-mono text-[11px] font-medium text-[var(--hud-text-300)]">
+      <span
+        className={`truncate font-mono text-[11px] font-medium ${warn ? "text-[var(--hud-amber-text)]" : "text-[var(--hud-text-300)]"}`}
+      >
         {value}
       </span>
     </div>
@@ -32,7 +36,7 @@ function Row({ label, value }: { label: string; value: string }) {
  * It sits directly on the window background with no card around it, which is
  * what makes it read as terminal output rather than as three more tiles.
  */
-export function DeviceIdentity({ device, syncedAt }: Props) {
+export function DeviceIdentity({ device, online, syncedAt }: Props) {
   const soc = [device.socLabel ?? "soc unknown", `${device.cpuCores}C`]
     .concat(device.cpuMaxMhz ? [`${(device.cpuMaxMhz / 1000).toFixed(1)}GHz`] : [])
     .join(" · ");
@@ -50,7 +54,11 @@ export function DeviceIdentity({ device, syncedAt }: Props) {
         ) : null}
       </div>
 
-      <Row label="os" value={`${device.osLabel} · API ${device.apiLevel}`} />
+      <Row
+        label="os"
+        value={online?.os ?? `${device.osLabel} · API ${device.apiLevel}`}
+        warn={online?.supported === false}
+      />
       <Row label="dev" value={device.deviceName} />
       <Row label="soc" value={soc} />
     </div>
