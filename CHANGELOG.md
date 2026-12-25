@@ -1,8 +1,22 @@
 # Changelog
 
-The app shows the same descriptions before and after an update.
+The app shows the same descriptions before and after an update. Each new version is described in Polish first and then, under "English", in English. The app shows the part in its own language.
 
 ## 1.3.0 (2026-12-24)
+
+- Aktualizacje z wnętrza aplikacji: System HUD znajduje nową wersję, wypisuje wszystkie zmiany i instaluje ją po Twoim potwierdzeniu.
+- Sekcja „Aktualizacje” pod oknem: zainstalowana wersja, sprawdzanie na żądanie i historia zmian.
+- Ping obok dzisiejszego pobierania, na widżecie i w aplikacji, a bez połączenia wyraźne `offline`.
+- Wiersz z wersją Androida mówi, czy dostaje ona jeszcze poprawki bezpieczeństwa, a jeśli nie, to od kiedy.
+- Nowy ekran startowy: celownik namierza, a radar omiata ekran. Na dole jest logo NullPointer Studio (Android 12 i nowsze).
+- Znak studia na samym dole aplikacji.
+- Zegar i ikony na pasku stanu są białe także wtedy, gdy telefon jest w jasnym trybie. Dotąd były czarne na czarnym.
+- Okno zaczyna się pod zegarem i ikonami paska stanu, więc nie zasłaniają już jego górnej krawędzi.
+- Zaktualizowane biblioteki, w tym poprawka bezpieczeństwa.
+- Aplikacja raz na dobę sama sprawdza w tle, czy jest nowa wersja, i wysyła powiadomienie z listą zmian i przyciskiem „Zaktualizuj”. Przełącznik jest w sekcji „Aktualizacje”.
+- Aplikacja i widżet mówią też po polsku. Język jest taki jak w telefonie, a w sekcji „Język” w aplikacji możesz wybrać inny.
+
+### English
 
 - Updates from inside the app: System HUD finds a new version, lists everything that changed and installs it once you confirm.
 - An "Updates" section below the window: the installed version, a check on demand and the change history.
